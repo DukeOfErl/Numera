@@ -25,8 +25,8 @@ from conftest import FIXTURE, agent_with, ask_question
 from streamlit.testing.v1 import AppTest
 
 from agent_doubles import says, scripted, tool_call
-from scinumbers_ask import feedback, trace, trail_store, web
-from scinumbers_ask.events import Answer, AnswerEntries, EndReason, QuestionEnded
+from numera_ask import feedback, trace, trail_store, web
+from numera_ask.events import Answer, AnswerEntries, EndReason, QuestionEnded
 
 
 class _RecordingConn:
@@ -83,9 +83,9 @@ def app(monkeypatch, repo, config, tmp_path):
     agent = agent_with(
         repo, config, tmp_path, scripted(says("first answer"), says("second answer"))
     )
-    monkeypatch.setattr(web, "resources", lambda corpus=None: repo)
+    monkeypatch.setattr(web, "resources", lambda corpus=None, store=None: repo)
     monkeypatch.setattr(web, "agent_for", lambda state, repo, admission: agent)
-    monkeypatch.setenv("SCINUMBERS_CORPUS", FIXTURE)
+    monkeypatch.setenv("NUMERA_CORPUS", FIXTURE)
     # No `resources.clear()`: patching the name replaces the cached function
     # outright, so there is no cache to clear and calling it would raise.
     return AppTest.from_file(APP, default_timeout=TIMEOUT)
@@ -96,6 +96,11 @@ ask = ask_question
 
 def _recorded(at: AppTest) -> dict:
     return feedback.ratings(at.session_state)
+
+
+def _lists(column):
+    """The evidence lists drawn in a column: HTML tables since ADR-1850, not dataframes."""
+    return [h for h in column.get("html") if 'class="sn-ev"' in h.proto.body]
 
 
 def _turn_columns(at: AppTest) -> list[tuple]:
@@ -255,9 +260,9 @@ def cites(monkeypatch, repo, config, tmp_path):
         says("second answer (BNID 100002)"),
     )
     agent = agent_with(repo, config, tmp_path, model)
-    monkeypatch.setattr(web, "resources", lambda corpus=None: repo)
+    monkeypatch.setattr(web, "resources", lambda corpus=None, store=None: repo)
     monkeypatch.setattr(web, "agent_for", lambda state, repo, admission: agent)
-    monkeypatch.setenv("SCINUMBERS_CORPUS", FIXTURE)
+    monkeypatch.setenv("NUMERA_CORPUS", FIXTURE)
     return AppTest.from_file(APP, default_timeout=TIMEOUT)
 
 
@@ -275,8 +280,8 @@ def test_the_rating_sits_with_the_prose_and_not_with_the_evidence(cites):
 
     assert prose.get("feedback"), "no rating in the prose column"
     assert not evidence.get("feedback"), "the rating went to the evidence column"
-    assert evidence.dataframe, "the fixture drew no table, so this proves nothing"
-    assert not prose.dataframe, "the table stayed in the prose column"
+    assert _lists(evidence), "the fixture drew no table, so this proves nothing"
+    assert not _lists(prose), "the table stayed in the prose column"
 
     inside = _element_order(prose)
     assert inside.index("markdown") < inside.index("feedback"), "the prose came after the rating"
@@ -538,7 +543,7 @@ def test_nothing_in_a_rating_is_clickable_while_a_question_is_answered():
     def page():
         import streamlit as st
 
-        from scinumbers_ask import web
+        from numera_ask import web
 
         items = [web.Item(web.Kind.ANSWER, "an answer", question_id="q1")]
         web.draw_feedback(items, "s1", st.session_state, answering=True)
@@ -558,7 +563,7 @@ def test_a_comment_in_progress_is_disabled_rather_than_dropped(tmp_path):
 
         import streamlit as st
 
-        from scinumbers_ask import feedback, web
+        from numera_ask import feedback, web
 
         items = [web.Item(web.Kind.ANSWER, "an answer", question_id="q1")]
         st.session_state.setdefault(feedback.STATE_KEY, {})["q1"] = feedback.Rating(
@@ -625,10 +630,10 @@ def test_the_live_path_splits_the_columns_the_same_way_the_replay_does():
     def page():
         import streamlit as st
 
-        from scinumbers_ask import web
-        from scinumbers_ask.corpus import load
-        from scinumbers_ask.events import Answer, AnswerEntries, EndReason, QuestionEnded
-        from scinumbers_ask.repository import CorpusRepository
+        from numera_ask import web
+        from numera_ask.corpus import load
+        from numera_ask.events import Answer, AnswerEntries, EndReason, QuestionEnded
+        from numera_ask.repository import CorpusRepository
 
         repo = CorpusRepository(load(st.session_state["corpus"]))
         events = [
@@ -659,8 +664,8 @@ def test_the_live_path_splits_the_columns_the_same_way_the_replay_does():
     prose, evidence = _turn_columns(at)[0]
     assert prose.get("feedback"), "the live path put no rating in the prose column"
     assert not evidence.get("feedback"), "the live path rated in the evidence column"
-    assert evidence.dataframe, "the live path drew no table in the evidence column"
-    assert not prose.dataframe, "the live path left the table in the prose column"
+    assert _lists(evidence), "the live path drew no table in the evidence column"
+    assert not _lists(prose), "the live path left the table in the prose column"
 
 
 # --- what the *page* hands down, not what the functions do with literals ------

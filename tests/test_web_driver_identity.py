@@ -26,9 +26,9 @@ from conftest import FIXTURE, agent_with, ask_question
 from streamlit.testing.v1 import AppTest
 
 from agent_doubles import says, scripted
-from scinumbers_ask import allowance, messages, trace, web
-from scinumbers_ask.accounts import Account, EnrolmentUnavailable
-from scinumbers_ask.permissions import Identity, Role
+from numera_ask import allowance, messages, trace, web
+from numera_ask.accounts import Account, EnrolmentUnavailable
+from numera_ask.permissions import Identity, Role
 
 APP = str(Path(__file__).resolve().parents[1] / "streamlit_app.py")
 TIMEOUT = 30
@@ -75,9 +75,9 @@ def caught():
 def page(monkeypatch, repo, config, tmp_path):
     """Build the real script with the door set as a test chooses."""
     built: list[str | None] = []
-    monkeypatch.setattr(web, "resources", lambda corpus=None: repo)
-    monkeypatch.setenv("SCINUMBERS_CORPUS", FIXTURE)
-    monkeypatch.setenv("SCINUMBERS_CHECKPOINTS", str(tmp_path / "c.sqlite"))
+    monkeypatch.setattr(web, "resources", lambda corpus=None, store=None: repo)
+    monkeypatch.setenv("NUMERA_CORPUS", FIXTURE)
+    monkeypatch.setenv("NUMERA_CHECKPOINTS", str(tmp_path / "c.sqlite"))
     # Something, so `admit` reaches `lookup` rather than concluding "no database".
     monkeypatch.setattr(web, "trail_destination", lambda: object())
 
@@ -131,6 +131,12 @@ def _sidebar_text(at: AppTest) -> str:
     return " ".join(c.value for c in at.sidebar.caption)
 
 
+def _footer_text(at: AppTest) -> str:
+    """The line under the question box (ADR-1850): every caption outside the sidebar."""
+    sidebar = {id(c) for c in at.sidebar.caption}
+    return " ".join(c.value for c in at.caption if id(c) not in sidebar)
+
+
 # --- 4.6: no `[auth]` -- everything as before -----------------------------------
 
 
@@ -138,7 +144,7 @@ def test_with_no_identity_configured_a_question_is_answered_without_signing_in(p
     """The regression guard for every existing web test, which all run this way."""
     at = page(auth=False).run()
     assert at.chat_input, "the input must be there with no sign-in"
-    assert not at.button, "no sign-in button, no sign-out button"
+    assert not [b for b in at.button if "Sign" in b.label], "no sign-in button, no sign-out button"
     at = _ask(at, "how many?")
     assert not at.exception
     assert any("an answer" in m.value for m in at.markdown)
@@ -151,7 +157,9 @@ def test_with_no_identity_configured_a_question_is_answered_without_signing_in(p
 def test_with_no_identity_configured_the_page_says_so(page):
     at = page(auth=False).run()
     assert messages.NO_SIGN_IN_CONFIGURED in _sidebar_text(at)
-    assert web.RECORDS_NOTE in _sidebar_text(at)
+    # And under the question box, beside what is kept (ADR-1850).
+    assert web.RECORDS_NOTE in _footer_text(at)
+    assert messages.NO_SIGN_IN_CONFIGURED in _footer_text(at)
 
 
 # --- 4.7: `[auth]` configured -------------------------------------------------------
@@ -188,7 +196,7 @@ def test_the_sign_in_door_plays_the_recorded_examples_and_nothing_live(page, cau
     at = page(auth=True, email=None).run()
     frames = _examples(at)
     assert len(frames) == 1, "the door should play its examples once"
-    assert '<div class="title">What can SciNumbers do?</div>' in frames[0].proto.srcdoc
+    assert '<div class="title">What can Numera do?</div>' in frames[0].proto.srcdoc
     assert not at.chat_input, "a question could be asked"
     assert page.built == [], "an agent was built for a visitor who has not signed in"
     assert caught.events() == []
@@ -464,7 +472,11 @@ def test_an_unverified_address_is_refused_with_its_own_sentence(page, caught):
     assert messages.NOT_ENROLLED not in shown, "the two sentences send readers to different places"
     (refused,) = [r for r in caught.records if r.getMessage() == "signin.unverified"]
     assert refused.fields["email"] == "unverified@example.org"
-    assert web.IDENTITIES == {}, "a refused account must not enter the registry"
+    # The refused account, not the registry as a whole: it is process-wide and keyed by session,
+    # so another test's page run finishing late can leave its own, unrelated session in it.
+    assert all(i.email != "unverified@example.org" for i in web.IDENTITIES.values()), (
+        "a refused account must not enter the registry"
+    )
     # **The way back is one click, not a sign-out.** `st.login` redirects to the
     # provider, which still has its own session and issues a fresh token carrying
     # the now-confirmed address -- so the reader who did what the sentence asked
@@ -666,7 +678,11 @@ def test_a_signed_in_account_that_is_not_enrolled_is_refused_and_recorded(page, 
     (refused,) = [r for r in caught.records if r.getMessage() == "signin.refused"]
     assert refused.fields["email"] == "stranger@example.org"
     assert not getattr(refused, "user_email", None), "refused, so no identity to stamp"
-    assert web.IDENTITIES == {}, "a refused account must not enter the registry"
+    # The refused account, not the registry as a whole: it is process-wide and keyed by session,
+    # so another test's page run finishing late can leave its own, unrelated session in it.
+    assert all(i.email != "stranger@example.org" for i in web.IDENTITIES.values()), (
+        "a refused account must not enter the registry"
+    )
 
 
 def test_a_refusal_is_recorded_once_per_session_not_once_per_rerun(page, caught):
@@ -690,7 +706,9 @@ def test_the_sidebar_says_who_is_signed_in_and_offers_sign_out(page):
     assert messages.SIGNED_IN_AS.format(email=TESTER.email, role="scientist") in _sidebar_text(at)
     assert "Signed in as" not in _sidebar_text(at), "the sign-out button beside it says that"
     assert "Sign out" in [b.label for b in at.sidebar.button]
-    assert web.RECORDS_NOTE in _sidebar_text(at)
+    # Who it is, again under the question box, beside what is kept against them (ADR-1850).
+    assert web.RECORDS_NOTE in _footer_text(at)
+    assert messages.SIGNED_IN_AS.format(email=TESTER.email, role="scientist") in _footer_text(at)
 
 
 def _elements(block):
@@ -767,19 +785,20 @@ def test_the_data_credit_is_one_click_from_every_page_view(page):
 
 
 def test_the_page_says_whose_money_the_questions_cost(page):
-    """On the page itself rather than the side panel, which Streamlit collapses on
-    a phone -- and on every deployment, not only the hosted one. A sentence that
+    """On the page itself rather than the side panel, which is collapsed by default
+    (ADR-1850) -- and on every deployment, not only the hosted one. A sentence that
     appears depending on which branch built the page is drift, not configuration.
     """
     at = page(auth=True, email=TESTER.email, enrolled={TESTER.email: TESTER}).run()
-    assert any(web.BUDGET_NOTE in c.value for c in at.main.caption)
+    assert web.BUDGET_NOTE in _footer_text(at)
+    assert web.BUDGET_NOTE not in _sidebar_text(at)
 
 
 def test_the_budget_note_is_there_without_sign_in_too(page):
     """The deny case varies what the old arrangement keyed on -- the deployment,
     which sign-in configuration stands for here -- rather than the wording."""
     at = page(auth=False).run()
-    assert any(web.BUDGET_NOTE in c.value for c in at.main.caption)
+    assert web.BUDGET_NOTE in _footer_text(at)
 
 
 def test_the_mark_is_drawn_inside_the_title_before_the_words(page):
@@ -913,6 +932,25 @@ def test_the_no_credential_door_is_its_own_state_not_an_open_one(monkeypatch):
     assert admission.account == KEYLESS, "enrolled, and the page can say so"
 
 
+def test_a_page_that_needs_no_credential_admits_a_keyless_account(monkeypatch):
+    """The review page makes no model call, so a reviewer needs no key: enrolled is enough
+    there, and the key check is not even asked. The ask page keeps the default, and
+    `agent_for` keeps its raise, so the environment's key is still never a tester's."""
+    _configured(monkeypatch, KEYLESS.email)
+    monkeypatch.setattr(web.accounts, "lookup", lambda e, who, **k: KEYLESS)
+    asked: list = []
+    admission = web.admit(
+        {},
+        object(),
+        "s1",
+        check_key=lambda key: asked.append(key) or web.allowance.Probe(rejected=True),
+        credential_required=False,
+    )
+    assert admission.door is web.Door.OPEN
+    assert admission.account == KEYLESS
+    assert asked == []
+
+
 def test_agent_for_refuses_rather_than_falling_back_to_the_environment(repo):
     """Defence behind the door: if a configured account without a credential ever
     reached here, building with `api_key=None` would quietly spend the
@@ -968,13 +1006,13 @@ def test_two_sessions_get_two_agents_and_one_repository(monkeypatch, tmp_path):
     """Through the real cached `resources` and the real `agent_for`. The index is
     the expensive thing and stays shared; the agent holds a credential and
     cannot be."""
-    from scinumbers_ask.corpus import load
-    from scinumbers_ask.repository import CorpusRepository
+    from numera_ask.corpus import load
+    from numera_ask.repository import CorpusRepository
 
     web.resources.clear()
     counts = {"indexed": 0, "agents": 0}
     rows = load(FIXTURE)
-    monkeypatch.setattr(web, "load", lambda path: rows)
+    monkeypatch.setattr(web, "load_configured", lambda path, store=None: rows)
 
     def counting_repository(entries):
         counts["indexed"] += 1
@@ -989,8 +1027,8 @@ def test_two_sessions_get_two_agents_and_one_repository(monkeypatch, tmp_path):
     monkeypatch.setattr(web, "CorpusRepository", counting_repository)
     monkeypatch.setattr(web, "AskAgent", counting_agent)
     monkeypatch.setattr(web.trace, "to_file", lambda spec: None)
-    monkeypatch.setenv("SCINUMBERS_CORPUS", FIXTURE)
-    monkeypatch.setenv("SCINUMBERS_CHECKPOINTS", str(tmp_path / "c.sqlite"))
+    monkeypatch.setenv("NUMERA_CORPUS", FIXTURE)
+    monkeypatch.setenv("NUMERA_CHECKPOINTS", str(tmp_path / "c.sqlite"))
     try:
         one = AppTest.from_file(APP, default_timeout=TIMEOUT).run()
         one.run()  # a rerun of the same session builds nothing new
@@ -1148,7 +1186,7 @@ def test_identity_is_not_configured_when_there_is_no_secrets_file_at_all(monkeyp
 def test_agent_for_holds_one_agent_per_state_and_rebuilds_on_a_new_credential(
     monkeypatch, repo, tmp_path
 ):
-    monkeypatch.setenv("SCINUMBERS_CHECKPOINTS", str(tmp_path / "c.sqlite"))
+    monkeypatch.setenv("NUMERA_CHECKPOINTS", str(tmp_path / "c.sqlite"))
     built: list = []
     monkeypatch.setattr(
         web, "AskAgent", lambda *a, api_key=None, **k: built.append(api_key) or object()
@@ -1193,7 +1231,7 @@ def test_a_signed_in_tester_is_told_whom_to_ask_when_the_allowance_is_spent():
     """The funder-neutral sentence was written so a developer on their own key is
     not told to contact themselves. A signed-in tester is not the funder, so
     the page may -- must -- say whom to ask, and that the allowance renews."""
-    from scinumbers_ask.events import EndReason
+    from numera_ask.events import EndReason
 
     plain = messages.run_over_advice(EndReason.PROVIDER_LIMIT)
     tester = messages.run_over_advice(EndReason.PROVIDER_LIMIT, signed_in=True)
@@ -1205,8 +1243,9 @@ def test_a_signed_in_tester_is_told_whom_to_ask_when_the_allowance_is_spent():
     assert messages.run_over_advice(EndReason.RUN_BUDGET, signed_in=True) is None
 
 
-def test_the_no_credential_sentence_says_whom_to_ask():
+def test_the_no_credential_sentence_says_whom_to_ask_and_that_review_is_still_open():
     assert "Ask whoever runs this deployment" in messages.NO_CREDENTIAL
+    assert "Reviewing entries is still open" in messages.NO_CREDENTIAL
 
 
 def test_the_page_shows_a_tester_the_tester_s_wording_and_a_developer_the_neutral_one(
@@ -1221,7 +1260,7 @@ def test_the_page_shows_a_tester_the_tester_s_wording_and_a_developer_the_neutra
 
     at = page(auth=True, email=TESTER.email, enrolled={TESTER.email: TESTER})
     monkeypatch_agent = _spent_agent()
-    import scinumbers_ask.web as w
+    import numera_ask.web as w
 
     original = w.agent_for
     w.agent_for = lambda state, repo_, admission: monkeypatch_agent
@@ -1452,8 +1491,8 @@ def test_one_tester_s_spend_does_not_close_the_door_on_another(repo, config, tmp
     the first tester to reach the run budget refused every other tester's next
     question -- while their own credential was untouched, and the panel showed
     each of them the aggregate as if it were their own spend."""
-    from scinumbers_ask import run_ledger
-    from scinumbers_ask.agent import AskAgent
+    from numera_ask import run_ledger
+    from numera_ask.agent import AskAgent
 
     store = str(tmp_path / "c.sqlite")
     one = AskAgent(repo, config, store, api_key="k1", budget_scope="acct-one")
@@ -1467,8 +1506,8 @@ def test_one_tester_s_spend_does_not_close_the_door_on_another(repo, config, tmp
 def test_without_a_scope_the_budget_is_one_pot_exactly_as_before(repo, config, tmp_path):
     """The terminal, the evaluation harness and an unconfigured page pass no
     scope, and must keep the single deployment-wide budget they have always had."""
-    from scinumbers_ask import run_ledger
-    from scinumbers_ask.agent import AskAgent
+    from numera_ask import run_ledger
+    from numera_ask.agent import AskAgent
 
     store = str(tmp_path / "c.sqlite")
     first = AskAgent(repo, config, store)
@@ -1488,7 +1527,7 @@ def test_the_scope_is_per_account_and_says_nothing_about_who(monkeypatch):
 def test_the_agent_is_handed_the_scope_and_still_no_identity(repo, tmp_path):
     """The scope is a funding fact like the credential beside it, not a person:
     the structural guard in `test_driver_independence` still has to pass."""
-    from scinumbers_ask.agent import AskAgent
+    from numera_ask.agent import AskAgent
 
     agent = AskAgent(repo, web.Config.from_env(), str(tmp_path / "c.sqlite"), budget_scope="s")
     held = {name.lower().lstrip("_") for name in vars(agent)}

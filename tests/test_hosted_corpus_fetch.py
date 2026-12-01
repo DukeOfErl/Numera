@@ -17,8 +17,8 @@ from pathlib import Path
 
 import pytest
 
-from scinumbers_ask.corpus import CorpusUnavailable
-from scinumbers_ask.hosted import fetch_corpus
+from numera_ask.corpus import CorpusUnavailable
+from numera_ask.hosted import fetch_corpus
 
 CONTENT = b'{"entry_id": 100002, "property": "Cell diameter"}\n'
 DIGEST = hashlib.sha256(CONTENT).hexdigest()
@@ -124,8 +124,8 @@ def test_the_page_shows_a_refused_corpus_as_a_sentence(fresh_caches, monkeypatch
     served.write_bytes(CONTENT)
     monkeypatch.setenv("CORPUS_URL", served.as_uri())
     monkeypatch.setenv("CORPUS_SHA256", "0" * 64)
-    monkeypatch.setenv("SCINUMBERS_CORPUS", str(tmp_path / "corpus.jsonl"))
-    monkeypatch.setenv("SCINUMBERS_CHECKPOINTS", str(tmp_path / "c.sqlite"))
+    monkeypatch.setenv("NUMERA_CORPUS", str(tmp_path / "corpus.jsonl"))
+    monkeypatch.setenv("NUMERA_CHECKPOINTS", str(tmp_path / "c.sqlite"))
 
     at = AppTest.from_file(APP, default_timeout=30).run()
 
@@ -140,11 +140,11 @@ def test_no_corpus_url_leaves_the_page_behaving_as_it_does_on_main(fresh_caches,
     driving the same script everyone else does."""
     from streamlit.testing.v1 import AppTest
 
-    from scinumbers_ask import web
+    from numera_ask import web
 
     monkeypatch.delenv("CORPUS_URL", raising=False)
     monkeypatch.delenv("CORPUS_SHA256", raising=False)
-    monkeypatch.setattr(web, "resources", lambda corpus=None: (repo, _NoAgent()))
+    monkeypatch.setattr(web, "resources", lambda corpus=None, store=None: repo)
 
     at = AppTest.from_file(APP, default_timeout=30).run()
 
@@ -162,24 +162,15 @@ def test_a_secret_pasted_without_quotes_still_configures_the_run(fresh_caches, m
 
     from streamlit.testing.v1 import AppTest
 
-    from scinumbers_ask import web
+    from numera_ask import web
 
     monkeypatch.delenv("CORPUS_URL", raising=False)
-    monkeypatch.delenv("SCINUMBERS_QUESTION_CEILING_USD", raising=False)
-    monkeypatch.setattr(web, "resources", lambda corpus=None: (repo, _NoAgent()))
+    monkeypatch.delenv("NUMERA_QUESTION_CEILING_USD", raising=False)
+    monkeypatch.setattr(web, "resources", lambda corpus=None, store=None: repo)
 
     at = AppTest.from_file(APP, default_timeout=30)
-    at.secrets["SCINUMBERS_QUESTION_CEILING_USD"] = 0.20  # a TOML float, not a string
+    at.secrets["NUMERA_QUESTION_CEILING_USD"] = 0.20  # a TOML float, not a string
     at.run()
 
     assert not at.exception
-    assert os.environ["SCINUMBERS_QUESTION_CEILING_USD"] == "0.2"
-
-
-class _NoAgent:
-    """Enough agent for the page to draw: it is never asked anything here."""
-
-    run_budget = 1_200_000
-
-    def run_spend(self) -> int:
-        return 0
+    assert os.environ["NUMERA_QUESTION_CEILING_USD"] == "0.2"

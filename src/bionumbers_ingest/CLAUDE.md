@@ -30,7 +30,7 @@ Five things about it that reading one module will not tell you:
   uses `<` as a less-than sign in prose. A tag is recognised only by a real HTML element name.
 - **Records are buffered, not streamed, between cleaning and the writer**, because each carries a
   digest of the whole source, which is unknown until the last byte. Roughly 70 MB; ADR-0240.
-- **Four booleans are the contract with `scinumbers_ask`**, not the flag names: `range_fused`,
+- **Four booleans are the contract with `numera_ask`**, not the flag names: `range_fused`,
   `range_qualified`, `range_one_sided` and `range_approximate`. `parse_flags` is cleaning's own
   vocabulary and may change — the last two became fields because the consumer was reading them out of
   that list by name, where a rename would have turned them silently false. ADR-0230.
@@ -38,6 +38,11 @@ Five things about it that reading one module will not tell you:
   in `cli.py` and so protected one caller; the operation invoked as a library wrote 20 MB onto a
   committable path in silence. A guard in a driver is a guard for one
   driver; ADR-0250.
+- **An unknown is a refusal.** When git is installed and gives no answer -- a timeout, a failure
+  to start, any error but "not a git repository" -- `committable_repo_for` raises
+  `GitDidNotAnswer` rather than returning `None`. It used to allow the write, and once let a
+  results file into the repository under a loaded test run. Only "no repository" and "no git
+  installed" pass; ADR-1800.
 - **`cleaning.py` has been the densest source of defects in the project**, and every one of them
   produced a plausible number rather than an error. Seven review passes, fault seeding and mutation
   testing each found more; treat a change there as needing all three, and **measure both directions**

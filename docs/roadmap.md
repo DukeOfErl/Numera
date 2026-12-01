@@ -5,11 +5,29 @@ transcript. **This file records decisions already taken.** It is not a proposal:
 each work package below was agreed in conversation, and the detail belongs in its
 OpenSpec change once that change is written.
 
-Last reconciled: 2026-09-16, against the session that ran 2026-09-12 → 2026-09-16.
+Last reconciled: 2026-11-26. Before that, 2026-09-16; the WP sections below keep
+the reasoning from then, with their state brought up to date.
 
 The governing goal is **multi-user alpha on a hosted deployment**: a handful of
 named testers asking real questions, leaving usable judgements, against a corpus
 whose answers can be traced afterwards.
+
+## Where things stand (2026-11-26)
+
+- **The app answers first from the harvest store**: values extracted from
+  open-access papers (452 from 48 papers, five domains), with 423 curated
+  BioNumbers entries beside them as the top trust tier (`add-ask-over-store`,
+  ADR-1600). A corpus file of the full BioNumbers export still works, and is what
+  an outside reader runs, since the store is not distributed.
+- **The harvest and review pipeline is dormant.** It filled the store between
+  2026-10-03 and 2026-10-09; nothing in it has changed since 2026-10-17 apart from
+  the rename. Every review decision in the store (967) is simulated. Its
+  follow-up is `harden-harvest` (0/19); `feat/property-names` is pushed and
+  deliberately unmerged.
+- **The deployment is behind `dev`.** `deploy/streamlit-cloud` was last updated
+  2026-10-04 and is 166 commits behind: it predates the store, the answer-view
+  redesign and the rename, and reads the BioNumbers corpus only. Bringing it up to
+  `dev` comes next. The review page has never been deployed.
 
 ## Order, and why it is this order
 
@@ -58,8 +76,7 @@ readers to name a problematic entry's ID, and those comments are the evidence fo
 whether per-entry rating is worth building. Nothing here forecloses it.
 
 ### WP2.5 — The question and the answer in the trail
-**`add-question-and-answer-records`**, implemented 2026-09-16 on
-`feat/question-and-answer-records`. ADR block `0840`–`0870`;
+**`add-question-and-answer-records`**, archived 2026-09-16. ADR block `0840`–`0870`;
 [ADR-0840](decisions/0840-what-a-question-s-trail-keeps.md) is the decision and
 carries the reasoning this entry used to hold.
 
@@ -77,11 +94,9 @@ the answer it judged; 2b shows the evidence behind it.
 ratings already on `dev` predate it and name questions whose words were never
 kept anywhere; those columns are null for them for ever.
 
-## Next
-
 ### WP3 — Auth, roles and the session cap
-Built as `add-user-identity` on `feat/user-identity` (2026-09-16); moves to Done
-at merge. The reasoning that used to live here is now where an implementer reads
+`add-user-identity`, archived 2026-09-16; then `add-open-enrolment` (2026-09-28),
+`add-account-withdrawal` and `add-one-way-in` (both 2026-09-29). The reasoning that used to live here is now where an implementer reads
 it — this section points rather than repeats:
 
 - **What the system must do:** `openspec/specs/user-identity/spec.md`, plus the
@@ -95,19 +110,19 @@ it — this section points rather than repeats:
   column written at record time** — ADR-0810. **One agent per session, handed a
   credential and never an identity; if the agent must ever know what is
   permitted, it is handed permissions, never the role** — ADR-0820.
-- **The grant table itself** is `GRANTS` in `src/scinumbers_ask/permissions.py`,
+- **The grant table itself** is `GRANTS` in `src/numera_ask/permissions.py`,
   with the rule for growing it in the comment above.
 - **Operator's steps** — the identity providers, `[auth]` in secrets, the
   `accounts` table from `sql/accounts.sql`, one capped OpenRouter key per tester
-  — are in `README.md` §"Sign-in and enrolment".
+  — are in [`deployment.md`](deployment.md#sign-in-and-enrolment).
 
 **Since `add-open-enrolment` (2026-09-18):** sign-in is no longer Google-only —
 any OpenID Connect provider is a sub-table in secrets and gets its own button,
 and only an address the provider says it has verified is admitted (ADR-0880,
 ADR-0890). The helper script below is no longer "left for later": it is
-`scinumbers-enrol`, which mints the capped key and inserts the row in one step
+`numera-enrol`, which mints the capped key and inserts the row in one step
 and names the database branch every time (ADR-0900). Two operator steps remain
-outside the repository and are in the README: creating the Auth0 tenant, and
+outside the repository and are in `docs/deployment.md`: creating the Auth0 tenant, and
 publishing the Google consent screen so testers need not be listed by hand.
 
 Kept here because it is operational reference an ADR would bury: OpenRouter's
@@ -129,13 +144,15 @@ of Streamlit Cloud's terms about accepting third-party credentials.
 
 Left for later, on purpose: the deletion path and any retention limit for what is
 kept about a person (the spec says why: nobody to ask yet); re-reading enrolment
-mid-session; withdrawal, re-keying and role changes from the command rather than
-from `sql/accounts.sql`. The helper script itself has landed — see above.
+mid-session; re-keying and role changes from the command rather than from
+`sql/accounts.sql`. Withdrawal has since landed as `numera-withdraw` (ADR-1150).
+
+## Next
 
 ### WP4 — Usage events + hosted tracing
-Depends on WP1 and WP3. **Split:** hosted tracing is built as `add-hosted-tracing`
-on `feat/hosted-tracing` (Langfuse Cloud EU, ADR-1000–1020, 2026-09-25) and moves to
-Done at merge. The usage-events table is still to propose, as its own change.
+Depends on WP1 and WP3. **Split:** hosted tracing is done — `add-hosted-tracing`,
+archived 2026-09-25 (Langfuse Cloud EU, ADR-1000–1020). The usage-events table is
+still to propose, as its own change.
 
 **Both the tally table and a hosted tracer were agreed — they are not
 alternatives.** The table is the system of record; the tracer is a debugger.
@@ -194,9 +211,18 @@ Not part of the multi-user push; listed so the board is complete.
 
 | Change | State |
 |---|---|
-| `add-answer-evaluation` | 23/43 — the evaluation harness and its judged layer |
-| `add-provider-limit-ending` | 29/31 |
-| `add-answer-shape` | 0/10 — an answer leads with its quantitative conclusion |
+| `add-answer-evaluation` | archived 2026-09-17 — the deterministic harness; the judged layer moved to `add-judged-faithfulness` |
+| `add-judged-faithfulness` | 0/28 — a model judging an answer's claims one by one |
+| `add-provider-limit-ending` | 29/32 |
+| `add-answer-shape` | 0/11 — an answer leads with its quantitative conclusion |
+| `add-harvest-prototype` | archived 2026-10-15 — papers harvested ahead of any question, five domains, the curated tier (ADR-1500, ADR-1510) |
+| `add-ask-over-store` | archived 2026-10-17 — the ask agent answers from the harvest store, tiers as stars (ADR-1600–1640) |
+| `add-answer-view-redesign` | archived 2026-11-17 — numbered citation pills, the evidence list, an entry opened in place (ADR-1850) |
+| `rename-to-numera` | archived 2026-11-22 (ADR-1900) |
+| `harden-harvest` | 0/19 — the harvest pipeline's follow-up; `feat/property-names` holds its group 6, unmerged |
+| _monitor dashboard_ | `feat/monitor-dashboard`, pushed, unmerged |
+| `add-validator-prototype` | archived 2026-10-15 — question → Europe PMC → one extraction call per paper → blind two-step review, simulated roles, one trust-tier rule (ADR-1520–1540, ADR-0930–0990); `feat/simulated-review` |
+| `add-paper-references` | archived 2026-10-17 — each paper's bibliographic record as CSL-JSON in the store (`review_paper.csl_json`), styled at display by the ask agent (ADR-1750); merged into `dev` as `e424f54`; the deployed Postgres store still needs `numera-validator upgrade-store --data` run against it |
 | `add-door-demo` | archived 2026-10-04 — the sign-in door plays a three-example demo, the third with a script-drawn chart; citations are grey superscripts on the door and in the app (ADR-1210–1240) |
 | _app-drawn charts_ | not proposed — the agent returns numbers and the application draws the chart. A model-drawn text chart misplaced every bar on its own axis (ADR-1210). Deferred by Yoav; the door's third example stands in with a script-drawn chart, to be redrawn by the app when this lands (ADR-1230) |
 
@@ -217,7 +243,7 @@ are copy-on-write, so the free tier absorbs several.
 
 **`dev` is the one that matters today, and the reason is worse than it looked.**
 An earlier version of this file said `run_label` was separating local runs from
-real feedback. It is not separating anything: `SCINUMBERS_RUN` is set nowhere —
+real feedback. It is not separating anything: `NUMERA_RUN` is set nowhere —
 not in `.streamlit/`, not in any deployment config — so `config.py` and
 `feedback.py` both fall back to `"dev"`, and *every* row in the table says `dev`
 whether it came from a laptop or the deployed app. There is no discriminator at
@@ -239,7 +265,7 @@ The order matters and only in one direction: **create `dev` first**, which
 snapshots the data, and clear `production` after. Neon branches are copy-on-write
 from a point in time, so a later delete on `production` cannot reach `dev`.
 
-**Worth doing anyway: set `SCINUMBERS_RUN` per environment.** The code already
+**Worth doing anyway: set `NUMERA_RUN` per environment.** The code already
 reads it; nothing sets it. Separate branches make it belt-and-braces rather than
 load-bearing, which is the right relationship — a row that says where it came
 from is cheap, and a row that has to be *inferred* from which database it is in
@@ -271,7 +297,7 @@ change that is not happening.
   invited testers, what is kept about a person is shown **once, before use**,
   where a person will read it, which is the right shape for it and the wrong
   shape for a side panel. The `user-identity` spec carries the condition.
-  README's "what the trail keeps about you" is the thorough version meanwhile.
+  `docs/deployment.md`'s "what it keeps about you" is the thorough version meanwhile.
   (2026-09-16)
 - **The dev panel is shown to an unconfigured deployment** (no `[auth]`), because
   that is a developer's machine and the panel holds only the session's own
@@ -281,7 +307,95 @@ change that is not happening.
 
 | Item | Why it is waiting |
 |---|---|
+| Authors and an author tier | Authors themselves landed on 2026-10-16: the store holds each harvested paper's CSL-JSON record (`add-paper-references`) and the ask agent draws it in Chicago author-date (ADR-1640); curated entries' references by PubMed lookup are "maybe later". The author tier stays deferred, as on 2026-10-13: authors with a listed email reviewing their own papers' values, a tier equivalent to curated. Needs the JATS reader to extract contributors, and emails are personal data that may live only in the private data repo |
 | Per-entry ratings | Gated on what WP2's comments actually say |
 | Grey thumbs | Cosmetic; the colour rule may not be matching. Raised 2026-09-15 |
 | `ToolCallLimitMiddleware` | Deferred in `add-ask-agent` for unexpected consequences seen in `interv_preper`. Worth re-checking against the stock middleware, since the project prefers the library's own components |
 | Terraform | Mentioned for a Google Cloud deploy; no decision taken |
+| The door's demo citations | The sign-in door's recorded demo still draws ADR-1240's grey superscripts; the app draws numbered pills since `add-answer-view-redesign` (ADR-1850). Redraw the door's examples as pills so the door shows what the app does. Raised 2026-10-17 |
+| Dashboards over the harvest store (the trust-tier pie chart, with its total, and the review dashboards) | Their own work package and branch, off whichever of `feat/simulated-review` or `dev` holds `numera_validator.tiers` (ADR-0990) by then; kept out of the harvest and review merges. The pie's rule is settled: an issue or a disapproval is its own slice, removed from the tier slices; otherwise the highest approving role; otherwise not yet reviewed; curated on top. Open: whether curated entries stay in the chart. Mockup: https://claude.ai/artifact/KKB2Y2xgzbJAnaqJv1HS9X. Raised 2026-10-15 |
+| Harvest beyond Europe PMC: arXiv and bioRxiv/medRxiv | Harvest fetches only Europe PMC JATS for a PMCID, which misses most physics (arXiv) and preprints. Three MCP servers to look at first: `preprint-fulltext` (bioRxiv/medRxiv/arXiv via Europe PMC, openRxiv S3 and ar5iv; a licence on every record; BSD-3, v0.1.0, young), `arxiv-toolkit` (arXiv as Markdown by section; MIT) and `cyanheads/pubmed-mcp-server` (PMC → Europe PMC → Unpaywall; Apache-2.0; the most mature, and a candidate tool for the ask agent). Any new source must still pass the licence gate per paper. Tracked in scout. Raised 2026-10-15 |
+
+### Evaluation over the store
+
+Deferred from `add-ask-over-store` on 2026-10-15; its own work package, not part
+of that one. Until it lands, the evaluation command and the answer sheet refuse a
+store with a message naming this section, rather than run over it and report
+figures that mean something else.
+
+**Why it cannot simply be pointed at the store.** Nothing technical stops a run;
+what it reports would be wrong in three ways:
+
+- **The question set expects BNIDs from the full corpus.** Most are not among the
+  store's 423 curated entries and none is a harvested value, so a score would
+  measure what the store lacks, not how the agent answers.
+- **The corpus fingerprint is a digest of the file**, and the store's file changes
+  with every review decision. Every run would count as a different corpus, and
+  `report` — rightly — would combine none of them.
+- **The answer sheet draws no stars**, so a reader of it would lose the tier that
+  every other surface shows.
+
+**The plan, in order:**
+
+1. **Freeze what a run reads.** Copy the store to a snapshot beside the results,
+   read-only, and fingerprint the snapshot. A run is then reproducible, and two
+   runs over one snapshot combine. Decisions made later belong to the next
+   snapshot, not to this run.
+2. **A question set written for the store.** Questions whose expected and
+   admissible entries are store entries — curated by BNID, harvested by the
+   store's item id (never the label, which is display) — including questions
+   where entries of different tiers conflict, where the only entry is disputed,
+   and where the only entry's value could not be read with certainty. Same tiers
+   (`basic` / `compound` / `declining`) as today's set.
+3. **Scores the store makes possible, deterministic first:** whether the agent
+   cited the better-reviewed entry where entries conflict; whether it stated a
+   cautioned value as a number. Whether its prose *says* an entry is disputed
+   needs the judged layer, and waits for `add-judged-faithfulness`.
+4. **The answer sheet draws stars** with the same presentation code the drivers
+   use, legend and simulated mark included.
+
+**Unchanged and still binding:** results hold retrieval output verbatim, which
+from the store means paper passages, some under NC/ND licences — the results path
+guard (ADR-0170, ADR-0250) applies exactly as it does to corpus text.
+
+**Start when:** a claim about the store's answers needs a figure behind it.
+(`add-ask-over-store` merged 2026-10-17 and the demo is past.)
+
+### Relevance before trust
+
+Raised 2026-10-15, after `add-ask-over-store` was proposed; its own work package.
+
+**The risk.** Once the agent is told each entry's tier, a high tier can pull an
+entry into an answer it does not belong in: a five-star curated value about a
+neighbouring quantity cited ahead of the two-star harvested value that actually
+answers the question. Trust is a property of an entry; relevance is a property
+of an entry *and the question*, and the second has to be decided first.
+`add-ask-over-store` only tells the model to prefer the better-reviewed entry
+"where entries conflict" — it does not separate the two decisions.
+
+**The plan: two steps, in this order.**
+
+1. **Relevance, with trust hidden or ignored.** The model decides which retrieved
+   entries bear on the question and returns that shortlist explicitly (a
+   structured step, not prose), each with what it measures and under which
+   conditions. An entry not on the shortlist is never cited, whatever its tier.
+2. **Selection and order by trust, within the shortlist only.** Which shortlisted
+   entries the answer leads with, and the order of citations and table rows,
+   follow the tier — higher first, disputed ones flagged. The order is data, so
+   the application can apply it rather than the model; the model keeps the job
+   of saying *why* a lower-tier entry still matters when it does.
+
+**What to decide when it starts:** whether step 1 is a separate model call or a
+structured output inside the same turn (cost against the agent's call limits and
+spend gate); whether the model sees tiers at all during step 1; and how the
+entries table's existing relevance ordering (grounded-answering) and the
+shortlist relate, so the table and the answer cannot disagree about what was
+relevant.
+
+**How it will be measured:** questions where a high-tier entry is about an
+adjacent quantity and a lower-tier one answers the question — added to the store
+question set in *Evaluation over the store*, step 2. Without them a change here
+cannot be shown to help.
+
+**Start when:** `add-ask-over-store` has merged; best done with or after
+*Evaluation over the store*, so the gain is a figure rather than an impression.

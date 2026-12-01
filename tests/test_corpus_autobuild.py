@@ -14,8 +14,8 @@ from pathlib import Path
 import pytest
 from conftest import FIXTURE
 
-from scinumbers_ask import autobuild
-from scinumbers_ask.corpus import CorpusUnavailable
+from numera_ask import autobuild
+from numera_ask.corpus import CorpusUnavailable
 
 
 @pytest.fixture
@@ -75,6 +75,23 @@ def test_the_build_is_announced_before_it_happens(outside_any_repo, monkeypatch)
         "the notice must name both paths -- the build can be refused, and a reader "
         f"needs to know which path was being written: {said[0]}"
     )
+
+
+def test_a_git_that_does_not_answer_reaches_the_reader_as_a_message(outside_any_repo, monkeypatch):
+    from bionumbers_ingest.guard import GitDidNotAnswer
+
+    export = outside_any_repo / "BioNumbers.xls"
+    export.write_text("not really an export")
+    corpus = outside_any_repo / "bionumbers.jsonl"
+
+    def no_answer(plan):
+        raise GitDidNotAnswer(corpus, "git did not answer within 10 s")
+
+    monkeypatch.setattr("bionumbers_ingest.resolve.build", no_answer)
+    with pytest.raises(CorpusUnavailable) as raised:
+        autobuild.corpus_path(str(corpus), lambda _text: None)
+    said = str(raised.value)
+    assert str(corpus) in said and "could not ask git" in said
 
 
 def test_a_refused_destination_reaches_the_reader_as_a_message(outside_any_repo, monkeypatch):
@@ -141,7 +158,7 @@ def test_without_the_ingester_and_without_an_export_nothing_is_claimed(
 
 def test_the_terminal_shows_the_refusal_rather_than_a_traceback(outside_any_repo, monkeypatch):
     from bionumbers_ingest.guard import OutputWouldBeCommitted
-    from scinumbers_ask.cli import main
+    from numera_ask.cli import main
 
     (outside_any_repo / "BioNumbers.xls").write_text("not really an export")
     corpus = outside_any_repo / "bionumbers.jsonl"
@@ -153,19 +170,19 @@ def test_the_terminal_shows_the_refusal_rather_than_a_traceback(outside_any_repo
     with pytest.raises(SystemExit) as exited:
         main(["--corpus", str(corpus), "--ask", "q"])
     assert "must not enter a repository" in str(exited.value)
-    assert "scinumbers-ask:" in str(exited.value)
+    assert "numera-ask:" in str(exited.value)
 
 
 def test_the_page_shows_the_refusal_rather_than_a_traceback(outside_any_repo, monkeypatch):
     from streamlit.testing.v1 import AppTest
 
     from bionumbers_ingest.guard import OutputWouldBeCommitted
-    from scinumbers_ask import web
+    from numera_ask import web
 
     (outside_any_repo / "BioNumbers.xls").write_text("not really an export")
     corpus = outside_any_repo / "bionumbers.jsonl"
-    monkeypatch.setenv("SCINUMBERS_CORPUS", str(corpus))
-    monkeypatch.setenv("SCINUMBERS_CHECKPOINTS", str(outside_any_repo / "c.sqlite"))
+    monkeypatch.setenv("NUMERA_CORPUS", str(corpus))
+    monkeypatch.setenv("NUMERA_CHECKPOINTS", str(outside_any_repo / "c.sqlite"))
 
     def refuse(plan):
         raise OutputWouldBeCommitted(corpus, "/some/checkout")
@@ -295,7 +312,7 @@ def test_the_guarded_branch_agrees_with_the_resolver_wherever_no_build_happens(
 
 
 def test_a_configured_export_resolves_to_the_corpus_beside_it_either_way(tmp_path, monkeypatch):
-    """`SCINUMBERS_CORPUS` pointing at the .xls means "here is the export", not
+    """`NUMERA_CORPUS` pointing at the .xls means "here is the export", not
     "here is the corpus". The resolver knows that; the hand copy did not, and
     returned the export -- so `load` was handed 27 MB of HTML and died on line 1.
 
@@ -371,7 +388,7 @@ def test_the_build_notice_is_not_drawn_from_inside_the_cache():
     import ast
     import inspect
 
-    from scinumbers_ask import web
+    from numera_ask import web
 
     # The code, not the prose. A plain substring search matched this function's own
     # comment explaining why `st.info` must not be here -- a source-scanning test

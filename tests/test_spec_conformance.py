@@ -414,7 +414,7 @@ COVERED: dict[str, tuple[str, ...]] = {
         "test_door_demo.py::test_the_page_is_titled_as_a_demo_and_carries_every_question",
         "test_door_demo.py::test_every_shortened_answer_says_what_was_changed",
         # The chart's last clause, "as the corpus stores it", is a `corpus`-marked
-        # test: it needs SCINUMBERS_CORPUS and is deselected by default.
+        # test: it needs NUMERA_CORPUS and is deselected by default.
         "test_door_demo_chart.py::test_every_mark_sits_where_its_volume_is_on_the_drawn_axis",
         "test_door_demo_chart.py::test_the_door_shows_exactly_the_chart_the_script_draws",
         "test_door_demo_chart.py::test_the_chart_says_charts_are_not_yet_a_feature",
@@ -455,25 +455,6 @@ COVERED: dict[str, tuple[str, ...]] = {
         "test_first_use_live.py::test_the_role_cannot_change_anything",
         "test_first_use_live.py::test_the_grants_alone_refuse_a_write_even_if_the_transaction_is_made_writable",
         "test_first_use_live.py::test_the_role_cannot_read_another_table",
-    ),
-    "A new reader's arrival reaches the operator on a schedule, "
-    "with no mail account of their own": (
-        "test_scheduled_workflows.py::test_it_runs_every_hour_and_not_on_keepalives_minute",
-        "test_scheduled_workflows.py::test_a_report_becomes_a_comment_on_the_one_standing_issue",
-        "test_scheduled_workflows.py::test_the_first_report_opens_the_standing_issue",
-        "test_scheduled_workflows.py::test_a_run_with_nobody_new_delivers_nothing",
-        # The quiet-week message (add-first-use-heartbeat): measured from the last
-        # delivery on the standing issue, observed rather than asserted, never after a
-        # failed read.
-        "test_scheduled_workflows.py::test_a_quiet_week_delivers_exactly_one_message",
-        "test_scheduled_workflows.py::test_less_than_seven_days_since_the_last_delivery_delivers_nothing",
-        "test_scheduled_workflows.py::test_the_newest_comment_decides_whatever_it_was",
-        "test_scheduled_workflows.py::test_a_message_just_delivered_is_not_repeated_by_the_next_run",
-        "test_scheduled_workflows.py::test_with_no_standing_issue_nothing_is_delivered_and_nothing_is_created",
-        "test_scheduled_workflows.py::test_the_message_says_what_the_check_found_and_does_not_claim_nobody_exists",
-        "test_scheduled_workflows.py::test_a_check_that_could_not_read_the_issue_fails_instead_of_reporting_a_quiet_week",
-        "test_scheduled_workflows.py::test_the_only_secret_is_the_read_only_url_and_no_mail_credential_exists",
-        "test_first_use.py::test_a_first_sign_in_is_reported_as_a_sign_in_and_not_as_a_question",
     ),
     "The operator can see who is stuck at the door, and only who is still stuck": (
         "test_pending.py::test_nothing_waiting_prints_nothing_at_all",
@@ -553,6 +534,8 @@ COVERED: dict[str, tuple[str, ...]] = {
         "test_an_enrolled_account_with_no_credential_meets_a_door_of_its_own",
         "test_web_driver_identity.py::test_the_no_credential_door_is_its_own_state_not_an_open_one",
         "test_web_driver_identity.py::"
+        "test_the_no_credential_sentence_says_whom_to_ask_and_that_review_is_still_open",
+        "test_web_driver_identity.py::"
         "test_agent_for_refuses_rather_than_falling_back_to_the_environment",
         "test_web_driver_identity.py::test_the_credential_is_never_on_the_page",
         "test_web_driver_identity.py::test_two_sessions_get_two_agents_and_one_repository",
@@ -600,8 +583,8 @@ COVERED: dict[str, tuple[str, ...]] = {
         "test_web_driver_dev_panel.py::test_a_tester_s_page_has_no_such_section",
         "test_web_driver_dev_panel.py::test_a_fresh_operator_session_shows_the_section_empty",
         "test_web_driver_dev_panel.py::test_the_table_names_the_question_just_asked",
-        "test_web_driver_dev_panel.py::test_the_entries_come_first_and_the_trail_second",
-        "test_web_driver_dev_panel.py::test_the_strip_is_below_the_run_status",
+        "test_web_driver_dev_panel.py::test_the_trail_has_a_heading_of_its_own_and_no_strip",
+        "test_web_driver_dev_panel.py::test_the_trail_is_below_the_run_status",
         "test_web_driver_dev_panel.py::test_two_sessions_panels_show_only_their_own_records",
         "test_web_driver_dev_panel.py::test_the_panel_s_contents_do_not_reach_the_model",
     ),
@@ -662,6 +645,258 @@ COVERED: dict[str, tuple[str, ...]] = {
 # Requirements with no test named yet. Listed rather than omitted: the point of this
 # file is that a gap is written down, not that there are none. Completing the
 # mapping is task 10.9.
+# add-validator-prototype.
+COVERED.update(
+    {
+        "An article that is not a research article is set aside after reading its structure": (
+            "test_bionumbers_jats.py::test_the_back_less_brief_report_reads_and_has_no_methods_section",
+            "test_bionumbers_jats.py::test_a_materials_and_methods_section_counts_as_methods",
+            "test_bionumbers_extraction.py::test_a_paper_with_no_methods_section_is_not_sent_to_the_model_at_all",
+        ),
+        "A claim is a value the paper measured, quoted verbatim, with a location": (
+            "test_bionumbers_extraction.py::test_every_quote_that_does_reach_the_record_verifies_against_the_article",
+            "test_bionumbers_extraction.py::test_a_value_the_article_did_not_measure_is_a_candidate_however_it_was_returned",
+            "test_bionumbers_extraction.py::test_the_instruction_gives_the_citation_marker_the_last_word",
+            "test_bionumbers_extraction.py::test_a_right_quote_with_the_right_passage_id_keeps_it",
+            "test_bionumbers_jats.py::test_a_cell_resolves_to_its_headers_plus_its_text",
+            "test_bionumbers_jats.py::test_a_bibliographic_xref_becomes_a_citation_token",
+        ),
+        "Conditions and method are quoted, and each says where it came from": (
+            "test_bionumbers_extraction.py::test_a_condition_the_article_never_states_is_kept_with_no_quote_and_no_location",
+            "test_bionumbers_extraction.py::test_a_claim_whose_value_verifies_is_still_dropped_when_another_of_its_quotes_does_not",
+            "test_bionumbers_extraction.py::test_the_instruction_names_every_category_state_and_condition_field_the_record_has",
+            "test_bionumbers_review.py::test_a_field_the_paper_offloaded_to_another_work_says_so_and_names_it",
+        ),
+        "Each article ends in exactly one named state": (
+            "test_bionumbers_extraction.py::test_every_state_but_unreadable_is_reachable_from_here",
+            "test_bionumbers_extraction.py::test_a_paper_the_model_read_and_found_nothing_in_keeps_the_model_s_reason",
+            "test_bionumbers_extraction.py::test_a_paper_whose_every_claim_was_dropped_says_so_rather_than_saying_the_paper_is_empty",
+            "test_bionumbers_extraction.py::test_a_paper_that_would_cross_its_ceiling_is_not_called_and_keeps_nothing",
+        ),
+        "The model answers from the article, not from what it knows": (
+            "test_bionumbers_extraction.py::test_the_instruction_supplies_no_expected_value_and_no_unit",
+            "test_bionumbers_extraction.py::test_the_instruction_says_that_nothing_to_extract_is_a_correct_answer",
+            "test_bionumbers_extraction.py::test_the_textbook_value_cannot_become_a_claim_because_the_article_never_states_it",
+            "test_bionumbers_extraction.py::test_the_check_for_prior_knowledge_can_fail",
+        ),
+        "What produced a claim is recorded with it": (
+            "test_bionumbers_extraction.py::test_every_claim_and_the_paper_state_carry_what_produced_them",
+            "test_bionumbers_extraction.py::test_an_ending_with_no_claims_is_still_attributed",
+            "test_bionumbers_extraction.py::test_the_instruction_fingerprint_is_the_hash_of_the_instruction",
+        ),
+        "A question is answered from open-access research articles only": (
+            "test_bionumbers_discovery.py::test_excludes_every_publication_type_that_is_not_a_research_article",
+            "test_bionumbers_discovery.py::test_keeps_only_open_access_records_with_a_full_text_source",
+            "test_bionumbers_discovery.py::test_each_dropped_record_is_recorded_with_its_reason",
+            "test_bionumbers_discovery.py::test_keeps_exactly_the_limit_in_the_services_order",
+            "test_bionumbers_discovery.py::test_the_limit_stopping_the_walk_is_recorded",
+            "test_bionumbers_discovery.py::test_records_the_query_it_sent",
+        ),
+        "Full text is fetched or its absence is typed": (
+            "test_bionumbers_discovery.py::test_an_article_is_returned_with_where_it_came_from",
+            "test_bionumbers_discovery.py::test_the_recorded_error_for_an_article_without_xml_is_typed_not_raised",
+            "test_bionumbers_discovery.py::test_the_same_status_with_an_article_body_is_a_service_fault",
+            "test_bionumbers_discovery.py::test_a_second_fetch_makes_no_request",
+            "test_europepmc.py::test_any_error_status_with_a_non_article_body_means_no_xml",
+        ),
+        "The licence travels with the paper": (
+            "test_bionumbers_discovery.py::test_the_document_states_it_in_whichever_layout_its_publisher_uses",
+            "test_bionumbers_discovery.py::test_a_kept_record_carries_what_it_takes_to_cite_it",
+            "test_bionumbers_discovery.py::test_nothing_stated_anywhere_is_unlicensed",
+            "test_bionumbers_store.py::test_no_item_is_loaded_for_an_unlicensed_paper",
+        ),
+        "The bibliographic record travels with the paper": (
+            "test_bionumbers_jats.py::test_the_record_names_the_authors_in_order_and_not_the_editor",
+            "test_bionumbers_jats.py::test_authors_typed_on_the_group_count_and_editors_and_reviewers_typed_there_do_not",
+            "test_bionumbers_jats.py::test_a_collaboration_is_one_literal_author",
+            "test_bionumbers_jats.py::test_the_page_is_the_range_the_first_page_or_the_article_number",
+            "test_bionumbers_jats.py::test_the_publication_date_beats_the_collection_date",
+            "test_bionumbers_jats.py::test_what_the_front_matter_does_not_state_is_absent_not_empty",
+            "test_bionumbers_store.py::test_a_paper_s_bibliographic_record_is_loaded_with_it",
+            "test_bionumbers_store.py::test_fill_references_writes_only_the_papers_without_one_and_counts_them",
+            "test_bionumbers_cli.py::test_harvest_starts_a_run_from_pmcids_with_each_paper_s_own_metadata_and_licence",
+            "test_bionumbers_cli.py::test_upgrade_store_with_the_cache_fills_each_paper_s_record_from_its_full_text",
+        ),
+        "Discovery is polite to a free service": (
+            "test_bionumbers_discovery.py::test_every_request_carries_the_user_agent",
+            "test_bionumbers_discovery.py::test_a_repeated_search_is_served_from_the_cache",
+            "test_bionumbers_discovery.py::test_pages_by_cursor_from_the_start_mark",
+        ),
+        "Every quote is verified against the article before anything is kept": (
+            "test_bionumbers_quotes.py::test_one_changed_digit_is_refused",
+            "test_bionumbers_quotes.py::test_one_changed_digit_across_inline_markup_is_refused",
+            "test_bionumbers_quotes.py::test_a_paraphrase_is_refused",
+            "test_bionumbers_quotes.py::test_a_changed_unit_is_refused",
+            "test_bionumbers_quotes.py::test_whitespace_alone_never_decides",
+            "test_bionumbers_quotes.py::test_contains_can_fail",
+            "test_bionumbers_extraction.py::test_a_quote_the_article_does_not_contain_is_named_back_to_the_model_once",
+            "test_bionumbers_extraction.py::test_a_quote_that_fails_twice_drops_its_claim_and_leaves_the_others",
+        ),
+        "Spend is bounded per article and per run, and reported": (
+            "test_bionumbers_spend.py::test_the_default_per_paper_ceiling_is_two_dollars",
+            "test_bionumbers_spend.py::test_a_call_crossing_the_paper_ceiling_is_refused",
+            "test_bionumbers_spend.py::test_a_call_crossing_the_run_budget_is_refused_though_the_paper_is_well_under",
+            "test_bionumbers_spend.py::test_projection_prices_output_at_the_requested_maximum",
+            "test_bionumbers_spend.py::test_a_cache_read_is_priced_below_the_same_tokens_uncached",
+            "test_bionumbers_distractor.py::test_a_call_that_would_cross_the_ceiling_is_never_made",
+            "test_bionumbers_extraction.py::test_the_projection_is_asked_of_the_exact_request_before_every_call",
+            "test_bionumbers_extraction.py::test_spend_is_recorded_for_the_paper_in_whatever_state_it_ends",
+        ),
+        "One claim, one item, one screen": (
+            "test_bionumbers_review.py::test_a_table_cell_is_located_by_its_row_and_column_headers",
+            "test_bionumbers_review.py::test_the_value_is_never_emphasised_in_a_text",
+            "test_bionumbers_review.py::test_the_whole_table_is_shown_with_its_label_caption_and_footnotes",
+            "test_bionumbers_review.py::test_both_texts_cells_are_marked_alike_with_their_labels",
+            "test_review_app.py::test_a_cell_s_table_is_drawn_whole_with_its_caption_and_its_cell_marked",
+            "test_bionumbers_review.py::test_a_citation_marker_stays_visible",
+            "test_bionumbers_review.py::test_every_condition_field_is_listed_even_where_the_paper_states_none",
+            "test_bionumbers_review.py::test_the_supporting_text_is_not_always_the_first_one",
+            "test_bionumbers_review.py::test_nothing_the_page_is_given_names_the_second_text_s_kind",
+            "test_review_app.py::test_with_no_identity_configured_an_item_is_shown_with_both_texts_and_without_its_value",
+            "test_review_app.py::test_the_choice_is_written_and_reveals_the_stored_entry_for_the_verdict",
+            "test_bionumbers_simulated_review.py::test_the_first_screen_shows_the_quantity_the_paper_and_the_texts_and_withholds_the_rest",
+            "test_bionumbers_simulated_review.py::test_the_reveal_repeats_the_choice_and_adds_the_stored_entry",
+            "test_review_app.py::test_nothing_on_the_page_names_the_second_text_s_kind_or_type",
+        ),
+        "The reviewer first chooses a text and reads its value, then gives a verdict": (
+            "test_bionumbers_review.py::test_a_verdict_without_a_choice_does_not_complete_the_item",
+            "test_bionumbers_review.py::test_a_choice_without_a_verdict_does_not_complete_the_item",
+            "test_bionumbers_review.py::test_the_chosen_label_is_recorded_as_whether_it_was_the_supporting_text",
+            "test_bionumbers_review.py::test_the_first_step_needs_a_text_and_a_value",
+            "test_review_app.py::test_continuing_without_a_choice_is_refused_and_the_item_stays",
+            "test_review_app.py::test_clicking_a_box_chooses_it_and_can_be_changed",
+            "test_review_app.py::test_raising_an_issue_opens_a_box_that_can_be_taken_back",
+            "test_review_app.py::test_continuing_without_the_value_read_is_refused_and_nothing_is_revealed",
+            "test_review_app.py::test_the_verdict_completes_the_item_and_the_next_one_starts_blank_at_the_first_step",
+            "test_review_app.py::test_a_verdict_without_approve_or_disapprove_is_refused_and_the_reveal_stays",
+            "test_review_app.py::test_a_reviewer_who_left_after_the_first_step_comes_back_to_the_second",
+            "test_bionumbers_store.py::test_an_item_with_an_open_choice_is_still_the_reviewer_s_and_is_served_first",
+        ),
+        "The second text is a distractor or a second occurrence, and its kind is recorded": (
+            "test_bionumbers_distractor.py::test_an_adjacent_table_row_becomes_the_distractor",
+            "test_bionumbers_distractor.py::test_a_candidate_restating_the_value_is_never_the_item",
+            "test_bionumbers_distractor.py::test_a_converted_restatement_is_refused",
+            "test_bionumbers_distractor.py::test_a_second_occurrence_is_used_when_no_distractor_survives",
+            "test_bionumbers_distractor.py::test_no_admissible_second_text_means_no_item",
+            "test_bionumbers_distractor.py::test_the_kind_and_type_are_on_the_item_and_in_neither_text",
+        ),
+        "What is recorded about an item and a decision": (
+            "test_bionumbers_store.py::test_a_run_loads_its_papers_and_items",
+            "test_bionumbers_store.py::test_a_decision_holds_the_choice_the_verdict_the_comment_the_reviewer_and_a_time",
+            "test_bionumbers_store.py::test_a_decision_without_sign_in_records_no_account_and_nothing_else_differs",
+            "test_review_app.py::test_a_signed_in_reviewer_s_decisions_carry_the_account_s_role",
+            "test_bionumbers_deployment.py::test_the_account_s_role_is_the_rung_a_person_s_decisions_count_on",
+            "test_review_app.py::test_an_enrolled_reviewer_with_no_key_is_admitted",
+            "test_web_driver_identity.py::test_a_page_that_needs_no_credential_admits_a_keyless_account",
+            "test_bionumbers_store.py::test_a_decision_that_cannot_reach_the_database_raises_with_the_cause",
+            "test_bionumbers_store.py::test_a_failure_of_any_kind_becomes_a_refusal_and_is_never_swallowed",
+            "test_review_app.py::test_a_choice_the_store_refuses_is_reported_and_the_item_stays",
+            "test_review_app.py::test_a_verdict_the_store_refuses_is_reported_and_the_reveal_stays",
+            "test_bionumbers_store.py::test_a_choice_opens_the_row_with_the_value_read_and_no_verdict",
+            "test_bionumbers_store.py::test_the_agreement_is_whatever_the_reading_says_against_the_stored_value",
+            "test_bionumbers_readings.py::test_how_a_reading_stands_to_the_stored_value",
+            "test_bionumbers_readings.py::test_a_value_as_a_person_writes_it_is_read",
+            "test_bionumbers_store.py::test_a_verdict_completes_the_open_row_and_adds_its_time_and_its_answerer",
+            "test_bionumbers_store.py::test_a_verdict_without_a_choice_before_it_is_refused",
+            "test_bionumbers_store.py::test_an_issue_after_the_choice_keeps_the_choice_and_leaves_no_verdict",
+            "test_review_app.py::test_an_issue_at_the_first_step_is_recorded_with_no_choice_and_moves_on",
+            "test_review_app.py::test_an_issue_at_the_second_step_keeps_the_choice_and_the_value_read",
+            "test_bionumbers_store.py::test_a_decision_holds_the_role_and_the_model_that_made_it",
+            "test_bionumbers_store.py::test_an_issue_holds_its_text_and_neither_a_choice_nor_a_verdict",
+            "test_bionumbers_store.py::test_an_issue_with_no_text_is_refused_and_writes_nothing",
+            "test_bionumbers_store.py::test_an_item_a_reviewer_raised_an_issue_on_is_not_offered_to_them_again",
+        ),
+        "Items are served so that every item is reviewed and none twice by the same reviewer": (
+            "test_bionumbers_store.py::test_an_item_a_reviewer_has_decided_is_not_offered_to_them_again",
+            "test_bionumbers_store.py::test_an_item_one_reviewer_has_decided_is_still_offered_to_another",
+            "test_bionumbers_store.py::test_items_are_served_interleaved_across_papers",
+            "test_bionumbers_store.py::test_remaining_counts_down_for_the_reviewer_who_decided",
+            "test_review_app.py::test_when_every_item_is_decided_the_page_says_so",
+            "test_bionumbers_store.py::test_a_domain_preference_narrows_what_is_served_and_counted",
+            "test_bionumbers_store.py::test_a_topic_preference_reads_the_paper_s_topic",
+            "test_bionumbers_store.py::test_a_skipped_paper_is_not_offered_to_that_reviewer_again_and_still_is_to_others",
+            "test_bionumbers_store.py::test_without_a_preference_a_skip_changes_nothing",
+            "test_review_app.py::test_the_domain_filter_offers_the_loaded_domains_and_narrows_what_is_served",
+            "test_review_app.py::test_skipping_a_paper_records_it_and_moves_to_another_paper",
+        ),
+        "The model is never shown a decision": (
+            "test_bionumbers_distractor.py::test_the_model_is_told_the_value_and_its_quote_and_nothing_about_a_decision",
+            "test_bionumbers_extraction.py::test_the_user_turn_names_the_question_and_the_organism_and_nothing_measurable",
+        ),
+        "A review may be simulated by models, and every simulated decision says so": (
+            "test_bionumbers_simulated_review.py::test_the_two_steps_make_one_row_with_the_choice_the_value_read_and_the_verdict",
+            "test_bionumbers_simulated_review.py::test_the_second_step_is_asked_only_after_the_first_is_written_and_sees_the_reveal",
+            "test_bionumbers_simulated_review.py::test_an_item_left_after_its_first_step_gets_only_its_second_on_the_next_run",
+            "test_bionumbers_simulated_review.py::test_the_first_screen_is_the_same_whatever_kind_the_second_text_is",
+            "test_bionumbers_simulated_review.py::test_the_model_is_shown_no_one_s_decision_and_no_role",
+            "test_bionumbers_simulated_review.py::test_two_roles_draw_different_subsets_that_overlap",
+            "test_bionumbers_simulated_review.py::test_a_share_is_roughly_that_fraction_of_the_items_and_the_same_on_every_run",
+            "test_bionumbers_simulated_review.py::test_only_the_items_assigned_to_a_role_are_reviewed",
+            "test_bionumbers_simulated_review.py::test_a_second_run_asks_about_nothing_already_decided",
+            "test_bionumbers_simulated_review.py::test_the_run_budget_stops_the_run_before_the_call_that_would_cross_it",
+            "test_bionumbers_simulated_review.py::test_a_decision_over_its_own_ceiling_is_skipped_and_the_run_goes_on",
+            "test_bionumbers_simulated_review.py::test_a_failed_first_call_writes_nothing_is_charged_and_does_not_stop_the_next_item",
+            "test_bionumbers_simulated_review.py::test_a_refusal_of_the_account_stops_the_run_and_every_later_reviewer",
+            "test_bionumbers_simulated_review.py::test_the_command_runs_each_reviewer_and_prints_a_summary_marked_simulated",
+        ),
+        "An entry's trust tier is read off its decisions by one rule": (
+            "test_bionumbers_tiers.py::test_the_tier_is_the_highest_role_that_approved",
+            "test_bionumbers_tiers.py::test_any_disapproval_or_issue_disputes_the_entry",
+            "test_bionumbers_tiers.py::test_a_dispute_does_not_lower_the_tier",
+            "test_bionumbers_tiers.py::test_approved_and_disputed_by_no_one_is_none_and_disputed",
+            "test_bionumbers_tiers.py::test_a_tier_set_by_a_model_in_a_person_s_role_is_marked_simulated",
+            "test_bionumbers_tiers.py::test_a_curated_entry_is_the_top_tier_and_never_disputed",
+            "test_bionumbers_tiers.py::test_the_store_s_rows_are_read_item_by_item",
+        ),
+    }
+)
+
+# add-harvest-prototype.
+COVERED.update(
+    {
+        "A harvest starts from chosen articles and asks each for its reusable values": (
+            "test_bionumbers_cli.py::test_harvest_starts_a_run_from_pmcids_with_each_paper_s_own_metadata_and_licence",
+            "test_bionumbers_cli.py::test_extracting_a_harvested_run_asks_no_question_and_names_each_item_by_its_claim",
+            "test_bionumbers_harvest.py::test_the_harvest_instruction_keeps_every_rule_of_the_question_instruction_but_its_opening",
+            "test_bionumbers_harvest.py::test_the_bound_on_claims_is_in_the_instruction",
+            "test_bionumbers_harvest.py::test_a_fabricated_quote_is_dropped_in_harvest_mode_as_in_any_other",
+            "test_bionumbers_extraction.py::test_a_value_computed_from_published_data_is_a_claim_and_says_so",
+        ),
+        "A harvest asks in one named domain, and the domain is on every entry": (
+            "test_bionumbers_harvest.py::test_every_scope_names_its_own_classes_and_exclusions_and_nothing_else",
+            "test_bionumbers_harvest.py::test_the_scopes_differ_where_their_domains_do",
+            "test_bionumbers_harvest.py::test_the_scope_hands_the_model_no_unit_and_no_magnitude",
+            "test_bionumbers_cli.py::test_a_harvest_asked_in_another_domain_sends_that_scope_and_records_it",
+            "test_bionumbers_cli.py::test_a_harvested_run_from_before_scopes_is_read_as_biology",
+        ),
+        # The labels are the model's to write; what is held is that the instruction asks for
+        # them and that the record keeps them. Whether a model names conditions as asked is
+        # measured by review, not by a test.
+        "A harvested entry names its quantity, its class and what it belongs to": (
+            "test_bionumbers_harvest.py::test_a_harvested_claim_is_named_by_its_label_and_keeps_its_class_and_species",
+            "test_bionumbers_harvest.py::test_the_instruction_asks_for_a_latin_name_and_a_value_without_its_unit",
+            "test_bionumbers_harvest.py::test_a_value_beside_others_of_its_kind_is_named_by_its_condition_and_the_control_is_not",
+        ),
+        "A hand-chosen article's licence is the index's where the document is silent": (
+            "test_bionumbers_cli.py::test_harvest_takes_the_licence_from_the_index_when_the_document_states_it_in_prose",
+        ),
+        "Every entry records the model that answered": (
+            "test_bionumbers_harvest.py::test_the_model_that_answered_is_recorded_beside_the_one_asked_for",
+            "test_bionumbers_harvest.py::test_a_retry_answered_by_another_model_records_both",
+            "test_bionumbers_harvest.py::test_a_provider_that_names_no_model_leaves_the_field_empty",
+        ),
+        "Only entries with no sign of doubt are curated": (
+            "test_bionumbers_curated.py::test_each_sign_of_doubt_keeps_an_entry_out",
+            "test_bionumbers_curated.py::test_what_reads_like_doubt_and_is_not_still_admits",
+            "test_bionumbers_curated.py::test_the_approximate_hedge_travels_with_the_entry",
+        ),
+        "The curated tier is loaded whole and says what it left out": (
+            "test_bionumbers_curated.py::test_a_load_replaces_the_tier_rather_than_adding_to_it",
+            "test_bionumbers_curated.py::test_curate_loads_the_slice_and_says_what_it_left_out",
+        ),
+    }
+)
+
 TESTED_BUT_UNNAMED = (
     "Events carry enough detail to show progress and to explain an ending",
     "A transient failure does not end a question",
@@ -715,6 +950,13 @@ COVERED.update(
             "test_guard.py::test_the_library_call_refuses_where_git_would_track_the_output",
             "test_guard.py::test_it_refuses_before_reading_the_source",
             "test_guard.py::test_every_file_a_run_can_create_is_checked",
+            "test_guard.py::test_a_git_that_does_not_answer_is_a_refusal",
+            "test_guard.py::test_a_library_ingest_writes_nothing_when_git_does_not_answer",
+            "test_guard.py::test_the_command_says_why_when_git_does_not_answer",
+            "test_guard.py::test_a_path_git_says_is_in_no_repository_is_still_allowed",
+            "test_guard.py::test_a_machine_without_git_is_still_allowed",
+            "test_evaluation.py::test_a_results_file_already_on_a_tracked_path_is_still_refused",
+            "test_evaluation.py::test_a_results_file_is_refused_when_git_does_not_answer",
         ),
         "Each key carries the value of its own column": (
             "test_cleaning.py::test_each_column_reaches_its_own_field",
@@ -868,6 +1110,14 @@ COVERED.update(
             "test_config.py::test_a_setting_read_without_a_driver_is_still_refused",
             "test_config.py::test_the_replacement_named_is_one_the_code_actually_reads",
             "test_config.py::test_no_retired_name_is_still_being_read",
+            "test_config.py::test_no_replacement_is_itself_retired",
+            "test_config.py::test_each_name_retired_by_the_numera_rename_is_refused",
+            "test_config.py::test_no_setting_this_project_names_is_read_past_the_guard",
+            "test_first_use.py::test_the_retired_url_name_is_refused_by_name",
+            "test_config.py::test_a_name_retired_twice_is_refused_with_the_current_name",
+            "test_validator_environment.py::test_a_retired_name_is_refused_at_the_read",
+            "test_validator_environment.py::test_the_command_reports_a_retired_name_and_stops",
+            "test_validator_environment.py::test_the_model_client_refuses_a_retired_key_name",
             "test_terminal_driver.py::test_a_retired_variable_is_refused_before_the_corpus_is_looked_for",
             "test_web_driver.py::test_the_page_refuses_a_retired_variable_before_it_looks_for_a_corpus",
         ),
@@ -923,6 +1173,123 @@ AWAITING_THE_PROMPT = (
     "An answer leads with its quantitative conclusion",
     "Leading with a figure does not displace what qualifies it",
 )
+
+# `add-ask-over-store`: the harvest store as the agent's corpus, and its trust tiers drawn.
+COVERED.update(
+    {
+        "The store is a corpus the agent can be pointed at, and is only read": (
+            "test_store_corpus.py::test_the_store_is_opened_so_nothing_can_be_written",
+            "test_store_corpus.py::test_loading_leaves_the_store_byte_for_byte_as_it_was",
+            "test_store_corpus.py::test_a_corpus_file_s_tool_output_is_what_it_was_before_this_change",
+            "test_store_corpus.py::test_a_corpus_file_entry_carries_no_harvest_and_no_tier",
+            "test_store_corpus.py::test_a_missing_store_is_refused_by_name",
+            "test_store_corpus.py::test_a_file_that_is_not_a_store_is_refused",
+            "test_store_corpus.py::test_naming_both_a_corpus_file_and_a_store_is_refused_naming_both",
+            "test_web_driver_store.py::test_the_page_loads_the_store_from_its_setting_without_building_a_corpus",
+            "test_web_driver_store.py::test_the_page_refuses_both_settings_at_once",
+        ),
+        "The store's entries are its curated entries and its harvested values": (
+            "test_store_corpus.py::test_the_store_holds_its_curated_entries_and_every_harvested_value",
+            "test_store_corpus.py::test_a_curated_entry_keeps_its_bnid_and_is_curated",
+            "test_store_corpus.py::test_a_second_extraction_of_a_paper_is_its_own_entry_with_a_suffixed_label",
+            "test_store_corpus.py::test_a_saved_id_still_names_its_value_after_later_extractions_are_added",
+            "test_store_corpus.py::test_two_values_that_would_share_a_label_stop_the_load",
+            "test_store_corpus.py::test_a_harvested_citation_is_saved_under_the_store_s_id",
+            "test_store_corpus.py::test_a_corpus_file_run_saves_what_it_saved_before",
+            "test_store_corpus.py::test_a_label_no_loaded_entry_carries_is_reported_unknown",
+            "test_citation_form.py::test_a_harvested_label_is_read_as_itself",
+            "test_citation_form.py::test_a_later_extraction_s_label_keeps_its_suffix",
+            "test_citation_form.py::test_a_group_that_only_resembles_a_label_is_refused",
+        ),
+        "A harvested entry carries what a reader needs to judge it": (
+            "test_store_corpus.py::test_a_harvested_value_carries_what_a_reader_needs_to_judge_it",
+            "test_store_corpus.py::test_a_calculated_value_says_by_whom_and_from_what",
+            "test_store_corpus.py::test_a_harvested_entry_shows_the_model_what_it_needs_to_judge_it",
+            "test_store_corpus.py::test_a_calculated_entry_is_shown_as_a_calculation_with_its_inputs",
+            "test_store_corpus.py::test_a_word_only_in_the_passage_finds_the_entry",
+        ),
+        "A harvested value is stated as the paper wrote it, "
+        "and as a number only where its reading is sure": (
+            "test_store_corpus.py::test_a_reading_that_fits_its_kind_gives_numbers",
+            "test_store_corpus.py::test_a_reading_that_does_not_fit_its_kind_states_no_number",
+            "test_store_corpus.py::test_the_reading_is_kept_only_where_it_fits_the_recorded_kind",
+            "test_store_corpus.py::test_a_scale_factor_in_the_unit_is_not_applied_to_the_value",
+            "test_store_corpus.py::test_an_uncertain_reading_is_cautioned_and_given_in_the_paper_s_words",
+        ),
+        "Nothing written for the review reaches the agent": (
+            "test_store_corpus.py::test_no_entry_holds_the_review_s_test_text_or_a_reviewer_s_words",
+        ),
+        "The agent is told each entry's trust tier": (
+            "test_store_corpus.py::test_each_entry_stands_on_the_tier_its_decisions_earned",
+            "test_store_corpus.py::test_every_tier_reads_as_words_on_one_scale",
+            "test_store_corpus.py::test_search_rows_carry_the_tier_for_store_entries",
+            "test_agent.py::test_the_prompt_puts_relevance_before_trust",
+        ),
+        "A harvested entry's reference is shown in Chicago author-date": (
+            "test_references.py::test_a_reference_reads_in_chicago_author_date",
+            "test_references.py::test_the_title_stays_as_the_paper_wrote_it",
+            "test_references.py::test_seven_authors_are_the_first_three_and_et_al",
+            "test_references.py::test_a_record_that_cannot_be_formatted_faithfully_is_not",
+            "test_references.py::test_the_table_shows_chicago_where_the_store_has_the_record",
+            "test_references.py::test_a_store_without_the_column_still_loads_with_plain_references",
+            "test_references.py::test_the_model_is_never_handed_the_authors",
+        ),
+        "Cited entries are numbered through the session": (
+            "test_web_driver.py::test_entries_are_numbered_in_the_order_the_session_meets_them",
+            "test_web_driver.py::test_a_later_answer_keeps_an_entry_s_number",
+            "test_web_driver.py::test_an_identifier_the_corpus_does_not_hold_is_not_numbered",
+            "test_trust_marks.py::test_a_citation_is_a_pill_with_its_number_and_its_stars",
+            "test_trust_marks.py::test_an_identifier_the_session_has_not_numbered_is_left_as_written",
+            "test_web_driver_store.py::test_a_store_answer_carries_pills_an_evidence_list_and_an_opened_entry",
+        ),
+        "An entry is opened beside the answer": (
+            "test_web_driver.py::test_an_entry_opens_beside_the_answer_not_in_the_side_panel",
+            "test_web_driver_store.py::test_choosing_another_number_opens_that_entry",
+            "test_web_driver_store.py::test_a_harvested_entry_opens_with_its_fields_apart_not_its_keywords",
+            "test_web_driver.py::test_twelve_entries_are_buttons_and_thirteen_a_list",
+            "test_web_driver.py::test_no_entry_can_be_chosen_while_a_question_is_answering",
+            "test_web_driver.py::test_an_entry_is_closed_until_chosen_and_closed_again_by_its_number",
+            "test_web_driver.py::test_a_new_question_closes_every_opened_entry",
+        ),
+        "An answer cites entries, never papers": (
+            "test_agent.py::test_the_prompt_leaves_references_to_the_table",
+        ),
+        "A cited entry from the store is shown with its trust tier as stars": (
+            "test_trust_marks.py::test_each_tier_draws_on_one_scale_with_its_marks",
+            "test_trust_marks.py::test_the_legend_explains_only_the_marks_shown",
+            "test_trust_marks.py::test_the_terminal_draws_stars_after_each_citation_and_leaves_the_legend_to_the_table",
+            "test_trust_marks.py::test_a_group_citing_several_entries_names_each_beside_its_stars",
+            "test_trust_marks.py::test_stars_the_model_wrote_do_not_become_the_tier",
+            "test_trust_marks.py::test_a_citation_is_a_pill_with_its_number_and_its_stars",
+            "test_trust_marks.py::test_a_corpus_file_answer_draws_as_it_did",
+            "test_trust_marks.py::test_a_corpus_file_pill_is_the_number_alone",
+            "test_trust_marks.py::test_the_simulated_mark_is_sim_not_a_hash",
+            "test_web_driver_store.py::test_a_store_answer_carries_pills_an_evidence_list_and_an_opened_entry",
+            "test_web_driver_store.py::test_a_corpus_file_answer_has_pills_without_stars",
+            "test_trust_marks.py::test_the_objections_are_the_decisions_that_disputed_an_entry",
+            "test_trust_marks.py::test_the_trust_cell_carries_the_stars_alone_and_the_legend_says_open_the_entry",
+            "test_trust_marks.py::test_the_terminal_lists_the_objections_under_its_table",
+            "test_trust_marks.py::test_the_model_never_sees_an_objection",
+        ),
+        "An entry's caveat marks have a column of their own": (
+            "test_trust_marks.py::test_the_evidence_list_is_number_entry_value_trust_id",
+            "test_trust_marks.py::test_the_terminal_table_puts_the_marks_first_and_trust_before_the_id",
+            "test_trust_marks.py::test_a_corpus_file_evidence_list_has_no_trust_column",
+            "test_trust_marks.py::test_a_corpus_file_terminal_table_has_no_trust_column",
+            "test_web_driver.py::test_an_entry_with_no_scalar_is_marked_and_its_value_left_blank",
+        ),
+    }
+)
+
+
+# `harden-harvest`'s: four findings moved out of `add-harvest-prototype` on 2026-10-15,
+# so that change could close. Proposed, not built.
+AWAITING_HARDEN_HARVEST = (
+    "An article yields at most twenty entries, and a drop is recorded",
+    "A comment in a list of articles is a comment wherever it starts",
+    "Readings of one article from different runs are served together and linked",
+)
+
 
 # `add-hosted-tracing`. Each requirement names the tests that assert it in both
 # directions; the conditions of the allowance pause are pure and tested beside the
@@ -993,10 +1360,25 @@ COVERED.update(
 )
 
 
+# ADR-2050: the delivery left this repository for the private DukeOfErl/numera-ops, with the
+# tests that execute its steps (`tests/test_workflows.py` there; off until Numera is public).
+# What stays here is the half this repository still owns: the report names the reader and the
+# first, and the contract the job runs on holds.
+COVERED.update(
+    {
+        "A new reader's arrival reaches the operator on a schedule, "
+        "with no mail account of their own": (
+            "test_first_use.py::test_a_first_sign_in_is_reported_as_a_sign_in_and_not_as_a_question",
+            "test_first_use.py::test_what_the_private_alert_job_relies_on_holds_here",
+        ),
+    }
+)
+
 UNMAPPED: dict[str, str] = {
     **dict.fromkeys(TESTED_BUT_UNNAMED, "tested, but no test named yet -- task 10.9"),
     **dict.fromkeys(AWAITING_THE_JUDGE, "deferred to add-judged-faithfulness; no judge yet"),
     **dict.fromkeys(AWAITING_THE_PROMPT, "add-answer-shape is unbuilt; the prompt is unchanged"),
+    **dict.fromkeys(AWAITING_HARDEN_HARVEST, "harden-harvest is proposed, not built"),
 }
 
 

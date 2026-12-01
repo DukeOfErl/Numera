@@ -1,9 +1,9 @@
 ---
 paths:
-  - "src/scinumbers_ask/web.py"
-  - "src/scinumbers_ask/permissions.py"
-  - "src/scinumbers_ask/authorization.py"
-  - "src/scinumbers_ask/accounts.py"
+  - "src/numera_ask/web.py"
+  - "src/numera_ask/permissions.py"
+  - "src/numera_ask/authorization.py"
+  - "src/numera_ask/accounts.py"
   - "streamlit_app.py"
   - "tests/test_web_driver_identity*.py"
   - "tests/test_web_driver_dev_panel.py"
@@ -26,6 +26,8 @@ deliberate inverse of the trail's fail-open, because a tolerance here would let
 a database outage admit everyone (ADR-0780). An enrolled account with no
 credential meets a door of its own, so the page has exactly one gate and
 `agent_for` can never return an agent that falls back to the environment's key.
+The review page alone passes `credential_required=False`: it makes no model
+call, so a key is not its business and that account is admitted there.
 
 **The agent is handed a credential and nothing else about the person.** Not the
 account, not the role. `agent.py`, `trace.py` and `feedback.py` name none of
@@ -33,7 +35,7 @@ account, not the role. `agent.py`, `trace.py` and `feedback.py` name none of
 may not import `permissions`, `authorization` or `accounts` —
 `test_driver_independence.py` parses their source and fails on either. A
 verifier opened both doors before those assertions existed: a `role` parameter
-on the constructor, and `import scinumbers_ask.web` reading the registry. If
+on the constructor, and `import numera_ask.web` reading the registry. If
 the agent must one day know what is permitted, hand it **permissions**, never
 the role (ADR-0820).
 

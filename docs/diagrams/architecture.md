@@ -1,9 +1,10 @@
 # Architecture diagrams
 
-Seven diagrams, one story each, following `DIAGRAMS.md`. Sections 1–3b are the ask agent, 4 and 5
-the ingester that builds its corpus, and 6 the evaluation harness that measures it. Colour, where it
-is used, encodes kind of thing: orange for an external input, blue for a deterministic component,
-grey for an output artefact.
+Fourteen diagrams, one story each, following `DIAGRAMS.md`. Sections 1–3d are the ask agent and
+the operations around it, 4 and 5 the ingester that builds its corpus, 6 the evaluation harness that
+measures it, and 7–7d the harvest store: how it is filled, reviewed, and read by the agent. Colour,
+where it is used, encodes kind of thing: orange for an external API, blue for a deterministic
+component, grey for a model call.
 
 ## 1. The agent's graph
 
@@ -47,7 +48,7 @@ the behaviour lives. Their nesting order is the list order, outermost first:
 | 2 | `ToolErrorMiddleware` | wraps tools | Turns a raised tool error into something the agent can react to |
 | 3 | `ToolRetryMiddleware` | wraps tools | Retries a failing tool. **Inner to 2 deliberately** — the other order converts every exception to a `ToolMessage` before retry sees one, so retries silently never happen |
 | 4 | `ModelCallLimitMiddleware` | node hooks | Bounds model calls per question; `exit_behavior="error"` so the limit is named rather than injected as an answer |
-| 5 | `SpendGate` | wraps model | Innermost, so every retry attempt passes through it. Declines the call when a limit is reached — not asking the model to stop, not issuing the request (ADR-0120) |
+| 5 | `SpendGate` | wraps model; also an `after_model` node | Innermost, so every retry attempt passes through it. Declines the call when a limit is reached — not asking the model to stop, not issuing the request (ADR-0120) |
 
 The retrieval bound is not here at all: it lives in the tools themselves
 (`ToolBudget`, ADR-0260), because a model batches several tool calls into one hop
@@ -94,6 +95,9 @@ flowchart TB
         messages[messages.py]
         table[entries_table.py]
         fb[feedback.py]
+        tm[trust_marks.py]
+        refs[references.py]
+        obj[objections.py]
     end
     subgraph core["Agent core"]
         agent[agent.py]
@@ -109,7 +113,9 @@ flowchart TB
         corpus[corpus.py]
         repo[repository.py]
         units[units.py]
+        sc[store_corpus.py]
     end
+    bn[["numera_validator<br/>tiers · readings"]]
     pg[("Postgres<br/>append-only trail")]
     lf[("Langfuse Cloud EU<br/>one trace per question")]
 
@@ -129,13 +135,19 @@ flowchart TB
     tools --> repo
     repo --> corpus
     corpus --> units
+    table --> tm
+    tm --> corpus
+    sc --> corpus
+    sc -- "the agent core's only import of<br/>numera_validator (ADR-1600)" --> bn
+    web --> obj
+    obj -. "reviewers' words, only<br/>when a store is loaded" .-> bn
     trace -. "logging handler" .-> store
     store -. "best-effort" .-> pg
     web -- "supplies the engine" --> store
     web --> fb
     fb -- "a reader's judgement" --> trace
     web --> identity
-    agent -- "a callback, only if<br/>SCINUMBERS_TRACING=langfuse" --> ht
+    agent -- "a callback, only if<br/>NUMERA_TRACING=langfuse" --> ht
     web -- "who asked, as a digest" --> ht
     fb -- "a copy of the rating" --> ht
     ht -. "best-effort" .-> lf
@@ -203,7 +215,7 @@ is not stamped on anything, because the address is the identity (ADR-0880).
 sequenceDiagram
     autonumber
     actor Operator
-    participant Cmd as scinumbers-enrol
+    participant Cmd as numera-enrol
     participant Neon as neon.py
     participant OR as OpenRouter
     participant Accounts as accounts.py
@@ -294,24 +306,25 @@ naming its caller (ADR-0110). Its own modules are section 6. It carries one rule
 the interactive drivers do not — it may not reach for a terminal, or the thing
 meant to run unattended would need one.
 
-## 3d. What happens each hour when a reader may have just arrived
+## 3d. What happens when a reader may have just arrived
 
 ```mermaid
 sequenceDiagram
     autonumber
     participant Tick as GitHub schedule
-    participant Job as first-use.yml
-    participant Cmd as scinumbers-first-use
+    participant Job as first-use.yml (numera-ops)
+    participant Cmd as numera-first-use
     participant Trail as the trail (read-only role)
     participant Issue as the "first use" issue
     actor Operator
-    Tick->>Job: hourly, from main only
-    Job->>Cmd: the read-only URL, the excluded addresses
+    Tick->>Job: "hourly", which GitHub runs every 4–7 hours, in the private numera-ops repository
+    Job->>Job: the window: since the previous successful run began, plus six minutes
+    Job->>Cmd: the read-only URL, the excluded addresses, the window
     Cmd->>Trail: set transaction read only, then who was first seen in the window
     Trail-->>Cmd: one row per reader, with each first
     alt nobody new
         Cmd-->>Job: nothing at all, exit 0
-        Note over Job,Issue: a quiet hour touches GitHub not at all
+        Note over Job,Issue: a quiet run touches GitHub not at all
     else somebody new
         Cmd-->>Job: one line per reader, to a file
         Job->>Issue: a comment on the one open issue
@@ -322,11 +335,13 @@ sequenceDiagram
     end
 ```
 
-*Caption: the command keeps no state. "First" is read out of the trail each hour,
-which is why the window is longer than the interval: a tick that is delayed leaves a
-gap an exact-hour window would lose a reader in, and a repeat costs a line.
-ADR-1250. The job holds a role that can read one table (ADR-1260), and the report
-goes to a file and an issue, never the run's log (ADR-1280).*
+*Caption: the command keeps no state. "First" is read out of the trail on each run
+(ADR-1250). GitHub fires this "hourly" schedule only every 4–7 hours, so the window
+is not a fixed length: it reaches back to when the previous successful run began, plus
+six minutes, so nobody falls in a gap and only the overlap repeats (ADR-1290). The job holds a role that can read one table (ADR-1260), and the report
+goes to a file and an issue, never the run's log. Job and issue live in the private
+DukeOfErl/numera-ops, not in this public repository; it runs this repository's
+command unchanged (ADR-2050, superseding ADR-1280).*
 
 ## 4. Ingestion: how the published export becomes a corpus
 
@@ -431,3 +446,170 @@ to write if it would (ADR-0170, ADR-0250).
 
 **What is not here:** the judged layer, which reads a results file and writes
 judgements to a file of its own. It is deferred to `add-judged-faithfulness`.
+
+## 7. The harvest pipeline: from papers to review items
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Operator
+    participant CLI as numera-validator harvest / extract
+    participant EPMC as Europe PMC
+    participant Reader as jats.py
+    participant Model as one extraction call
+    participant Check as quotes.verify
+    participant Second as one second-text call
+    Operator->>CLI: papers chosen by hand (PMCIDs), a scope
+    CLI-->>EPMC: full text per paper, and its licence (cached on disk)
+    CLI->>Reader: XML → passages with ids
+    alt no methods section
+        Reader-->>CLI: NOT_A_RESEARCH_ARTICLE, no call
+    else
+        CLI-->>Model: instruction + the paper (cached prefix)
+        Model-->>Check: claims, each quoting a passage id
+        Check-->>Model: failures, once
+        Check-->>CLI: verified claims; the rest dropped as unverifiable
+        CLI-->>Second: for each claim, on the cached paper
+        Second-->>CLI: a distractor or a second occurrence, or no item
+    end
+    CLI->>CLI: results.jsonl, items.jsonl under data/runs/<run-id>/
+```
+
+*Caption: one paper's path through a fixed pipeline with at most three model
+calls and no tools (ADR-1520). Runs start from papers chosen by hand (ADR-0950);
+the first version started from a property question and searched Europe PMC
+(`discover`), which is kept but no longer used. Every quote a reviewer will see has passed the
+checker; a paper ends in exactly one named state (ADR-1530), and a call that would
+cross the $2 ceiling is not made.*
+
+There is no agent graph here because there is no agent: the extractor is one
+structured-output call with the whole paper in its system block, retried once
+with the checker's failures named. Grey boxes are model calls; the second one
+reads the paper at the cached rate because the paper block precedes the
+instruction in both. Which second text an item got — distractor, and of which
+type, or a second legitimate occurrence — is stored on the item and never shown
+(ADR-1540).
+
+## 7a. What the store holds: harvested and curated
+
+```mermaid
+flowchart LR
+    papers["Papers chosen by hand<br/><i>harvest --scope biology / organismal /<br/>biophysics / chemistry / physics</i>"]
+    extract["extract<br/><i>the pipeline of §7</i>"]
+    items[("review_item<br/>quote-verified")]
+    review["review<br/><i>people, or models standing in<br/>for them, labelled simulated</i>"]
+    corpus[("BioNumbers corpus<br/><i>external, never committed</i>")]
+    curate["curate<br/><i>ten signs of doubt,<br/>any one refuses</i>"]
+    curated[("curated_entry<br/>top of the trust order")]
+    papers --> extract --> items --> review
+    corpus --> curate --> curated
+```
+
+*Caption: two ways in, one store. Harvested entries start at "quote verified" and
+rise as reviewers decide (ADR-0950, ADR-1500); BioNumbers entries enter at the
+top, but only where the record itself gives no cause for doubt (ADR-1510). The
+trust tier is derived from decisions, not stored.*
+
+## 7b. A review decision
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Reviewer
+    participant Page as review_app.py
+    participant Door as web.admit
+    participant Store as store.py
+    participant DB as the review store
+    Reviewer->>Page: opens the review page
+    Page->>Door: which door? (no credential needed)
+    Door-->>Page: open, with the account, or closed
+    Page->>Store: next_item(reviewer)
+    Store-->>DB: an undecided item, a half-done one first
+    Page-->>Reviewer: question, citation, texts A and B — no value
+    Reviewer->>Page: which text states a value, and the value read
+    Page->>Store: record_choice(...)
+    Store-->>DB: one open row: choice and value read, no verdict
+    Page-->>Reviewer: the stored value, the paper's term, the conditions
+    Reviewer->>Page: approve or disapprove, comment
+    Page->>Store: record_verdict(...)
+    alt the write fails
+        Store-->>Page: DecisionNotSaved
+        Page-->>Reviewer: not saved; the same screen stays
+    else
+        Store-->>DB: the row completed, with the time of both steps
+        Page-->>Reviewer: the next item, and how many remain
+    end
+```
+
+*Caption: the door is the ask app's, imported; the store is not the trail's. It is
+whatever `[connections.review]` or `NUMERA_REVIEW_DB_URL` names: a SQLite file
+locally, Postgres when hosted (ADR-2000). The page has not been deployed yet. A
+decision is two writes on one row (ADR-0970): the choice and the value read go
+in before the stored value is shown, so the reading cannot have been steered by
+it. Each write fails closed (ADR-0930), which is the opposite of the trail's
+choice (ADR-0710) for the reason the ADR gives: here the row is the product.
+Not shown: an issue may be raised at either step in place of what remains.*
+
+## 7c. A simulated review
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Operator
+    participant CLI as numera-validator simulate-review
+    participant Sim as simulated_review.py
+    participant Screen as review.py
+    participant Model as model (OpenRouter)
+    participant Store as store.py
+    Operator->>CLI: --reviewer ROLE=MODEL@SHARE, a budget
+    CLI->>Sim: run(reviewers)
+    loop each reviewer, each of its undecided items
+        Sim->>Sim: assigned(role, item)? else skip
+        Sim->>Screen: texts in the page's order, citation — no value
+        Sim->>Sim: project the cost; refuse past either bound
+        Sim->>Model: the choice instruction, the first screen
+        Model-->>Sim: A or B and the value read, or an issue
+        Sim->>Store: record_choice / record_issue, with role, model, answerer
+        Sim->>Screen: the reveal: value, the paper's term, conditions
+        Sim->>Model: the verdict instruction, the reveal
+        Model-->>Sim: approve or disapprove, or an issue
+        Sim->>Store: record_verdict / record_issue
+    end
+    Sim-->>Operator: a summary marked simulated
+```
+
+*Caption: a second driver over the review task, standing where the page and
+the person stand in 7b (ADR-0960, ADR-0970). The model is shown one screen per
+step and nothing else, every role gets the same instruction, and every row
+records the model asked for and the one that answered. What the diagram cannot
+show: the budget and an account refusal stop the whole run, a failed step skips
+one item, and a run started again continues from the rows already written — an
+item left after its first step gets only its second.*
+
+## 7d. The ask agent over the store: what it reads, and what it is never shown
+
+```mermaid
+flowchart LR
+    store[("harvest store<br/><i>read-only</i>")]
+    loader["store_corpus<br/><i>labels · readings · tiers</i>"]
+    entry["Entry<br/><i>+ harvest details, + tier</i>"]
+    model["the model<br/><i>tier in words</i>"]
+    marks["trust_marks · references<br/><i>stars, sim and ⚠; Chicago references</i>"]
+    obj["objections<br/><i>what objecting reviewers wrote</i>"]
+    reader["the reader<br/><i>pill · evidence list · opened entry</i>"]
+    store -- "claims, papers,<br/>decisions → tier" --> loader --> entry
+    entry -- "get_entry / search" --> model
+    entry -- "tier, paper's record" --> marks --> reader
+    model -- "[[PMC…-n]]" --> reader
+    store -- "objections" --> obj --> reader
+```
+
+*Caption: the store's claims and papers become entries, and its decisions become one tier per
+entry by ADR-0990's rule. The model is told the tier in words; the reader is shown it as stars,
+drawn by the application (ADR-1630). The review's own text — the passage that tests a reviewer,
+and anything a reviewer wrote — is put into no entry, so the model never sees it. What objecting
+reviewers wrote does reach the reader, by its own path (`objections.py`, presentation, ADR-1630):
+in the Trust cell and the opened entry. What is saved about
+an answer is the store's item id beside each label (ADR-1610). A paper's record, with its
+authors, goes the same way as the tier: formatted for the reader (ADR-1640), never shown to the
+model, which is told to cite entries and name no paper.*

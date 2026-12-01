@@ -10,7 +10,107 @@ any release; `1.0.0` when it stabilizes.
 
 ## [Unreleased]
 
+### Added
+
+- **The README says the code carries no licence** (all rights reserved, by choice), and which
+  material here belongs to others: the open-access paper fixtures and the BioNumbers-derived data.
+- **A commit that adds an email address is refused** (`bin/check_addresses.py`, a pre-commit
+  hook). Placeholders on the reserved example domains pass, and so do the named exceptions: the
+  open-access paper fixtures, and the privacy policy's contact line. A personal address in a
+  docstring example has been replaced with a description.
+
+- **Each harvested paper carries its bibliographic record.** Authors in the paper's order,
+  journal, volume, issue, pages, date and identifiers, read from the JATS front matter the
+  harvest already parses and kept as one CSL-JSON item (`review_paper.csl_json`), so the
+  application can format a citation in any style without a model writing one (ADR-1750).
+  `bionumbers upgrade-store --data` fills the record for a store loaded before the column
+  existed, from the cached full text.
+
 ### Changed
+
+- **The README is a short front page for a first-time reader.** It leads with answering from
+  harvested papers, trust ratings and review, adds the platform diagram, and drops stale claims
+  (test count, dead links, the course-review section). Configuration, commands, tests and the
+  validator's commands moved to `docs/development.md`; hosting, sign-in, enrolment and the
+  operator's checks moved to `docs/deployment.md`.
+- **A commit that changes only `CLAUDE.md` runs no tests.** No code reads it, and a test now fails
+  if any starts naming it (ADR-2110).
+- **The new-tester alert runs in the private `DukeOfErl/numera-ops`**, not here (ADR-2050, superseding
+  ADR-1280). It posts readers' addresses into an issue, and this repository is going public. The job
+  runs `numera-first-use` from this repository unchanged; the workflow and the tests that execute its
+  steps moved with it, and the exclusion list is a secret there whose addresses the job masks one by one.
+  It is **off until this repository is public** (the job checks it out with no token). `keepalive-digest` watches
+  only `keepalive.yml` now. A test fails if a workflow here reads the trail again.
+- **The repository is `DukeOfErl/Numera`** (renamed from `DukeOfErl/BioNumbers` on 2026-11-23;
+  GitHub redirects the old address). The validator identifies itself to Europe PMC and OpenRouter
+  as `Numera-validator`, with the new address.
+- **The review page has its own secrets section**, `[connections.review]` (ADR-2000). It read the
+  trail's `[connections.usage]` before, so from a checkout whose secrets point the trail at Neon it
+  opened a database with no review tables and failed. With no review section it uses
+  `NUMERA_REVIEW_DB_URL`, as it already did on a machine with no secrets file.
+- **The project is named Numera** (ADR-1900). The distribution is `numera`; the packages are
+  `numera_ask` and `numera_validator`; the commands are `numera-ask`, `numera-eval`,
+  `numera-enrol`, `numera-withdraw`, `numera-pending`, `numera-first-use` and `numera-validator`;
+  every setting takes the `NUMERA_` prefix, and the page is titled "Numera". `bionumbers_ingest`
+  and `bionumbers-ingest` keep their names: they adapt BioNumbers' own export (ADR-0400).
+  - **Every old setting name is refused by name**, never read as a fallback: each `SCINUMBERS_*`
+    variable and the validator's `BIONUMBERS_REVIEW_DB_URL` and `BIONUMBERS_OPENROUTER_API_KEY`.
+    The older `BIONUMBERS_ASK_*` names now point straight at their `NUMERA_*` replacement.
+  - **Rename these outside the repository in the same moment the deployment moves to this code**,
+    or the deployed app will refuse to start: the Streamlit Cloud secrets (`SCINUMBERS_*` and the
+    tracing switch) and `~/.config/scinumbers/enrol.env`, now `~/.config/numera/enrol.env`. The
+    Actions secret keeps its name, `SCINUMBERS_TRAIL_READ_URL`: `first-use.yml` exports it as
+    `NUMERA_TRAIL_READ_URL`, so the hourly job keeps working whenever this reaches `main`. A local `.streamlit/secrets.toml` with top-level
+    `SCINUMBERS_TRACING` needs the same rename. `SCINUMBERS_TEST_WORKERS` is not refused; the test
+    loop simply stops reading it.
+  - Open browser sessions and LangGraph checkpoints written under the old module paths do not
+    carry over.
+- **The answer view is redesigned** (ADR-1850, from Yoav's Claude Design canvas):
+  - Citations are numbered pills (number, stars, `sim`, ⚠), numbered through the session, with
+    the identifier on hover.
+  - The entries are one evidence list beside the answer, with columns #, Entry, Value, Trust and
+    ID. Long property names wrap, and the organism and first author with year sit under each one.
+  - An entry is opened in place by its number, with its full reference, conditions and what any
+    objecting reviewer said.
+  - The sidebar starts collapsed and no longer holds entries.
+  - The prototype line is in the header, in amber.
+  - What is kept, and whose budget pays, is said under the question box.
+  - The finished search box says what was searched and how many entries were retrieved and cited.
+  - The first view offers example questions.
+  - An entry stays closed until its number is chosen, closes on a second click, and every
+    entry closes when a new question is sent.
+  - The trust scale's legend is pinned under the question box.
+- `sim` replaces `#` as the simulated-review mark, in the terminal too: papers label rings and
+  samples "#1–#4".
+- **Caveat marks have a column of their own**, first in both entries tables, instead of a prefix
+  on the property. On the web the table gains a Trust column between Units and ID where entries
+  have tiers; Organism, ID and Reference are narrower so it still fits.
+- **Citations drawn as superscripts read every citation form** — a `PMC…` label as well as a
+  BNID, and several identifiers in one bracket — because the pattern is now `citations.DELIMITED`
+  rather than a second, digits-only copy.
+- The terminal's ID column widens to the longest identifier shown, since a terminal cannot open a
+  truncated cell.
+- The system prompt speaks of "scientific quantities" and "a corpus of entries", and asks for "the
+  identifier" in a citation rather than "the number".
+- **A harvested entry shows its full property name** -- the measure and what it is of -- where
+  the store holds one (`review_item.property`, harden-harvest), with the paper's own wording in the
+  full entry and still reached by search.
+- **An answer cites entries, never papers.** The prompt tells the model the identifier is the
+  only citation and to name no author, title, journal, year or DOI; each entry's reference is in
+  the entries table, and asked for one, it says where the reference is. On the web the Trust
+  column took 12px from Units.
+- **A harvested entry opens with its fields apart.** The full entry shows the supporting quote,
+  each condition under its name (conditions quoting one passage named together), what the paper
+  does not state and what a calculated value came from -- not the search keywords, which packed
+  them all into one line.
+- A harvest store passed where a corpus file is expected is refused by name instead of reported as
+  a corrupt line, and the evaluation command says why it cannot read the store yet.
+- **One model call under the ledger.** The extractor and the simulated review made the same
+  eight-step call in two copies; both now go through `spend.call`, so a guard fixed in one is
+  fixed in the other. The two things the review page takes from its deployment, the database and
+  a person's rung, moved to `bionumbers.deployment`, so the review module is core and the
+  simulated review installs without the ask extra. The runner filters items by share before
+  parsing them rather than after.
 
 - **Citations in an answer are grey superscripts.** A run of `[[nnnnnn]]` is drawn as one small grey superscript, its identifiers comma-separated, so the prose reads through them; the stored answer, the trail and the evaluation still use `[[nnnnnn]]`. HTML is turned on for these alone, after the answer is escaped, in one function (`web.answer_markdown`). Same style as the sign-in door's demo (ADR-1240).
 - The test loop's default is three parallel workers, not six: six is faster with memory free but was killed for lack of memory once on an 8 GB machine, mid-commit. `SCINUMBERS_TEST_WORKERS` still overrides. See ADR-1300.
@@ -18,12 +118,135 @@ any release; `1.0.0` when it stabilizes.
 
 ### Fixed
 
+- **A harvested value's label no longer depends on the clock.** When a paper had been extracted
+  more than once, the runs were ordered by the time each was loaded, so a system clock stepping
+  back between two loads swapped them, and every label of the earlier run gained a `.2`. That was
+  the intermittent failure in the store tests, and on a real store it would have made a saved
+  citation name a different value. Runs are now ordered by their position in the store, which only
+  grows. No label in the current review store moves: none of its 48 papers has two runs (the query is
+  in ADR-1610's amendment).
+- **A commit changing a workflow under `.github/` runs the tests.** `.github/` was on the list of
+  paths no test reads, but one test reads every workflow; the check behind that list grepped for
+  the text `.github/` and could not see `ROOT / ".github"`. It now reads the code's string
+  literals, and a workflow change runs the full suite (ADR-2110).
+- **A push or a merge runs the full suite once, not twice.** The commit-time test hook had no
+  stage restriction, so it also ran at push and merge, was handed a range that nearly always held a
+  non-Python file, fell back to the full suite, and the push hook then ran the same suite again.
+  It now runs at commit only; push and merge still run the full suite (ADR-2100).
+- **The test suite no longer reads the developer's secrets files.** A page test parsed
+  `.streamlit/secrets.toml` through Streamlit's own loader, which copies top-level keys into the
+  environment, so on a machine with hosted tracing configured it switched Langfuse tracing on with
+  the real keys and tried to reach the real trail database. Streamlit is now pointed at an empty
+  secrets file for the whole run, and a test holds that.
+- **The git-tracking guard refuses when git gives no answer.** A timeout or a git that could not
+  be started was read as "no git" and the write allowed; it is now refused, and the reader told to
+  run it again. An evaluation results file is checked on every append, not only when created.
+  Outside any repository, or with no git installed, writes go ahead as before (ADR-1800).
+- **A harvested value that states a bound is no longer read as a number.** `>500`, "up to 260"
+  and "70 and 100" were stated to the model as 500, 260 and 70; they are now cautioned and given
+  only in the paper's words (10 of the store's 452 values). A unit holding a scale factor is no
+  longer applied to the value (ADR-1620).
+- On the web, a harvested value whose reading is uncertain shows the paper's words in the Value
+  cell instead of a blank and "no scalar value recorded".
+- An item the store reader cannot read, or a paper record citeproc cannot format, is a sentence
+  or the plain reference, not a traceback. A citation run holding a group that is not a citation
+  still draws the citations beside it.
+- **The validator's quote check no longer passes a wrong value as verified** (code review of 2026-10-15). A quote of a table cell matches only a table cell under the headers it names, so "cell: 39" in a Kd column no longer verifies against "isolated in 1939" elsewhere. A quote that begins or ends on a digit must begin or end where the paper's number does, so "39" is not quoted from "139" or "39.4". A number that ends a sentence ("was 2.4.") is now read. MathML exponents keep their meaning (`10<msup>…8` reads 10⁸, not 108) in the 22 of 130 cached papers that use them, and a formula given as both MathML and TeX is read once. Re-checked against all 2,643 quotes in the demo database: none was a wrong value let through; five quoting a formula now read its exponent marked.
+- **A publisher's terms page is no longer taken for a licence.** A paper's own licence link counts only if it is a Creative Commons licence or public-domain dedication; 10 of 130 cached papers had been credited with `rupress.org/terms` or Nature's editorial policies. None of the demo's papers was affected.
+- **A paper flagged by OpenRouter's moderation fails on its own** instead of stopping the whole run as if the account had been refused.
 - The commit hook no longer fails a commit made from a worktree. Git sets `GIT_DIR` for its hooks, and `bin/testloop.py` handed it on to pytest, so every test asking git about a temporary directory got an answer about this repository: 61 false failures whenever the full suite ran. Pytest now starts without the variables `git rev-parse --local-env-vars` names.
 - The first-use notice's window follows GitHub's real schedule: it looks back to the start of the previous successful run (plus six minutes) instead of a fixed 70 minutes, which saw about a quarter of arrivals because the "hourly" schedule fires every 4-7 hours. The command's own default is now seven hours. See ADR-1290.
 - The keepalive no longer reports a failure when a page reload lands mid-poll after waking the app, installs its browser from the same pinned Playwright it then runs under (`--install-browser`), runs on `ubuntu-24.04` rather than the floating `ubuntu-latest` that migrates to Ubuntu 26 on 2026-10-19, and its comments no longer promise a per-run failure mail.
 
 ### Added
 
+- **A harvested value's reference names its authors**, in Chicago author-date, in the entries
+  table and the full entry: read from the paper's CSL-JSON record in the store and formatted by
+  citeproc-py, with the title as the paper wrote it. The model is never handed it (ADR-1640).
+- **The ask agent answers from the harvest store** (`SCINUMBERS_STORE`, or `--store` on the
+  command line): curated BioNumbers entries and every harvested value in every domain, read-only.
+  A harvested value is cited `[[PMC2652108-1]]`, a later extraction of the same paper
+  `[[PMC2652108-1.2]]`; what is saved is the store's own id (ADR-1610). Each entry carries its
+  passage, stated and unstated conditions, paper, and whether it was measured or calculated; a
+  value is stated as a number only where its reading fits the recorded kind (ADR-1620).
+- **Every citation and table row from the store shows its trust tier as stars**, drawn by the
+  application, with `#` for a simulated review and `⚠` for a dispute, and a legend wherever they
+  appear (ADR-1630). The model is told the tier in words and to decide relevance before trust.
+- **Two new caveat marks**: `?` for a value that could not be read with certainty, `∴` for a
+  calculated one.
+- **Why an entry is disputed**: its Trust cell carries what each objecting reviewer wrote, after
+  the stars (double click to read it all); the terminal lists the objections under its table. The
+  model never sees them.
+
+- **A validator prototype: from a property question to reviewed numbers** (`bionumbers`,
+  the `validator` extra). `bionumbers discover` searches Europe PMC for open-access research
+  articles and fetches their XML; `bionumbers extract` makes one structured extraction call per
+  paper under a $2 ceiling, checks every quote mechanically against the paper, and chooses a second
+  text for each claim; `bionumbers load` puts the items in Postgres; `review_app.py` shows a reviewer
+  one claim at a time with two texts and records which fits and whether the value is approved,
+  failing closed on the write ([ADR-1520], [ADR-1530], [ADR-1540], [ADR-0930]). Each text is
+  shown as the paper wrote it, and a table cell brings its whole table, caption included, beneath
+  the two texts ([ADR-0940]). Extraction
+  reaches the model through OpenRouter on its own key, `BIONUMBERS_OPENROUTER_API_KEY`, so the
+  prototype's spend is readable apart from the ask app's.
+- **Harvest mode for the validator** (`bionumbers harvest <run> --pmcids ...`, then `extract`):
+  a run starts from a list of papers, and each is asked once for its reusable numbers in seven
+  classes instead of for one question's answer; every claim is named by its own property and
+  species ([ADR-0950]). The second text is asked never to be another source's value for the same
+  property in the same organism, which is a second answer rather than a wrong one.
+  A value must be a finding: the size of the animals a study happened to use, given to explain a
+  method, is not asked for. Each domain names its own condition fields (a glass: material, preparation, pressure, phase).
+  `--topic` names what the papers are about, for a reviewer to choose by.
+  `--scope biology|organismal|biophysics|chemistry|physics` asks for one domain's classes of value, and the
+  domain is recorded on every claim ([ADR-1500]). A value reported beside others of its kind is
+  named by its condition (growth state, construct, tissue, position), the control by nothing; and
+  every paper and claim records the model the provider says answered, beside the one asked for.
+- **The quote check reads signs**: a value of "−16.6" is no longer verified by a quote reading
+  "16.6", nor "10^-3" by "10^3". None of the 523 claims verified so far changes. Discovery takes a
+  paper's licence from Europe PMC's index as harvest does, and the default model is GPT-6.1 Sol.
+- **The curated tier** (`bionumbers curate`): BioNumbers' yeast and cytoskeleton entries that are
+  measured, referenced and undoubted — 423 of 492 — loaded beside the harvested entries as the
+  top of the trust order ([ADR-1510]).
+- **A simulated review: models stand in for reviewers** (`bionumbers simulate-review --reviewer
+  ROLE=MODEL@SHARE`). Each role (AI, student, scientist, senior scientist) is played by a model
+  over its own fixed share of the items; a model is shown exactly what the review page shows a
+  person and answers the same two questions. Every row it writes records the role and the model,
+  and its reviewer name begins `simulated-`, so no figure can pass these off as people's. A
+  reviewer can now also **raise an issue** in place of a choice and a verdict; the store records
+  it with its text ([ADR-0960]).
+- **A decision is taken in two steps, and the value is withheld until the text is chosen**
+  ([ADR-0970]). The review page first shows the quantity, the paper and the two texts; the
+  reviewer chooses the text that states a value for the quantity and writes the value they read,
+  and only then is the stored entry — value, the paper's term, conditions — revealed for the
+  verdict. The value read is recorded before the reveal. An issue can be raised at either step. The
+  simulated reviewers take the same two steps as two calls and record which model answered each.
+- **The value a reviewer types is compared with the stored one**, loosely and the same way for a
+  person and a model: ±, ~ and "about", number words, thousands separators, exponents in either
+  notation, `um` for µm and convertible units are all read as the same number. The result (matches,
+  same number in another unit, differs, unreadable) is recorded with the choice and said in one
+  line at the reveal; raising an issue is now two clicks with a cancel; outside biology only the
+  conditions the paper states are listed, and each domain's own fields are listed once its papers
+  are extracted with them.
+- **A person's decisions count on their account's rung**: the review page records the
+  signed-in reviewer's role (student, scientist, senior scientist) from the account table on every
+  choice and issue, so a person's approval sets a tier as a model's does; `dev` and `admin`
+  record none.
+- **One trust-tier rule for every reader** (`bionumbers.tiers`, [ADR-0990]): an entry's tier is
+  the highest role that approved it with no issue, or curated, or none; whether anyone disapproved
+  or raised an issue is a separate flag that does not lower the tier. The dashboards and the ask
+  agent both read this one function, and a tier set by a simulated reviewer says so.
+- **A human reviewer can choose a domain or a topic, and set a paper aside** ([ADR-0980]). The
+  page offers the domains and topics the loaded papers carry and a "Skip this paper" button; a
+  skip is recorded and the paper is not offered to that reviewer again. The simulated reviewers
+  get none of this and keep reviewing their assigned subsets. `bionumbers upgrade-store` brings a
+  review database loaded under an earlier schema up to date in place.
+- **Every OpenRouter price is a price at one provider, and the request is pinned to it.** A model
+  served by several providers at several rates is otherwise projected at one price and billed at
+  another; the request now names the provider the price table was read from and allows no fallback.
+- **The Europe PMC client from the feasibility branch, ported and corrected**: an article without
+  XML is now recognised from the response body rather than a 404 status, because the service
+  answers 500 today; and the article check reads the root element rather than searching for
+  `<article`, which an HTML error page also contains.
 - The first-use check sends one message after seven days with nothing delivered, saying it found no new readers (with its own time and how many checks completed), so a quiet week can be told apart from a broken check. Measured from the standing issue's last comment; the command itself still prints nothing when nobody is new. See ADR-1350.
 - `scinumbers-first-use`, and an hourly workflow that runs it: the operator is told once per reader when they are first seen signing in and when they first ask a question (one line when both fall in the same window), by a comment on one standing issue that opens with an @mention of the owner, and hears nothing when nobody is new. It holds a read-only database role (`sql/first_use_reader.sql`), not the Neon API key. `keepalive-digest` now also covers this workflow, so a failing or silent run is reported once a day. See ADR-1250 to ADR-1280.
 - An hourly keepalive (`.github/workflows/keepalive.yml`, `bin/keepalive.py`): a headless browser visits the deployed app, clicks the sleep screen's button if it is showing, and fails unless the door renders, so Community Cloud's 12-hour hibernation no longer costs the first reader a cold start. A scheduled workflow runs from `main` only, so it starts once merged there. A daily `keepalive-digest` workflow replaces GitHub's per-run failure mail with one comment on a standing issue, and also reports a day with no runs at all.
@@ -245,6 +468,17 @@ any release; `1.0.0` when it stabilizes.
   the reader's next step is different
   ([ADR-0890](docs/decisions/0890-only-a-verified-address-opens-the-door.md)).
 
+- **`question-sets/first-set.jsonl` names four more expected entries and fifteen
+  more admissible ones**, after sweeping five runs for entries a model cited that
+  sat in neither list. Every figure in every evaluation note falls one or two
+  points when re-scored (`--expected-from-set`) — the denominator grows by twelve
+  slots and the numerators by at most three — and no conclusion moves: the
+  ordering holds and the `compound` column is untouched. The four added entries
+  were reached seven times in sixty model-runs, because each carries `units: N/A`
+  with its figure in a table link, and `search_entries` renders such a row with an
+  empty value; the corpus holds the number and the retrieval surface does not show
+  it ([the triage](docs/evaluations/2026-09-22-expected-list-triage.md)).
+
 - **The default model is `anthropic/claude-opus-4.7`**, where it was
   `anthropic/claude-haiku-4.5`. Development ran on a cheap instruction-follower
   while the shape of the app was still moving; what is read now is answers. It
@@ -318,6 +552,16 @@ any release; `1.0.0` when it stabilizes.
 
 ### Fixed
 
+- **A reviewer needs no API key**: the shared door admits an enrolled account without one to the
+  review page, which makes no model call, and the ask page's refusal now says that reviewing is
+  still open to the account. Before, a reviewer had to hold a key they would never use.
+- **A reading in scientific notation, or beside a parenthesis, is compared at its written
+  precision**: `1.2 x 10^9` against a stored `1.23 × 10⁹` matches (it was two digits against
+  ten), a bare `10⁻³` is read, and `39 min (n = 3-5)` or a stored `39 (30–45)` is 39 and not the
+  range in the parenthesis. Over the demo database 21 readings move from "differs" to "matches"
+  and none the other way. A row from before the two steps keeps no agreement rather than
+  "unreadable"; an issue after a verdict is refused like a second choice; an interrupted SQLite
+  rebuild is refused rather than read as an empty store; the skip is not offered at the reveal.
 - **`LANGSMITH_TRACING` no longer sends anything.** `langsmith` arrives with
   `langchain-core`, and that one variable, set by anyone, used to ship prompts and
   corpus text to a third party. It is now refused inside the agent for every caller
@@ -662,6 +906,19 @@ number rather than an error:
 [ADR-0830]: docs/decisions/0830-the-session-is-keyed-on-the-account-not-the-link.md
 [ADR-0820]: docs/decisions/0820-one-agent-per-session-handed-a-credential-not-an-identity.md
 [ADR-0840]: docs/decisions/0840-what-a-question-s-trail-keeps.md
+
+[ADR-1520]: docs/decisions/1520-a-fixed-pipeline-not-an-agent-loop.md
+[ADR-1530]: docs/decisions/1530-named-terminal-states-not-confidence.md
+[ADR-1540]: docs/decisions/1540-the-second-text-always-two-kind-recorded.md
+[ADR-0930]: docs/decisions/0930-the-review-store-fails-closed.md
+[ADR-0940]: docs/decisions/0940-texts-as-written-and-the-whole-table.md
+[ADR-0950]: docs/decisions/0950-harvest-first-ask-later.md
+[ADR-1500]: docs/decisions/1500-a-domain-is-a-scope-in-the-user-turn.md
+[ADR-1510]: docs/decisions/1510-the-curated-tier-admits-only-undoubted-entries.md
+[ADR-0960]: docs/decisions/0960-a-simulated-review-says-it-is-one.md
+[ADR-0970]: docs/decisions/0970-the-value-is-withheld-until-the-text-is-chosen.md
+[ADR-0980]: docs/decisions/0980-what-a-person-may-choose-and-a-model-may-not.md
+[ADR-0990]: docs/decisions/0990-one-trust-tier-rule-with-a-separate-dispute-flag.md
 [ADR-1000]: docs/decisions/1000-langfuse-cloud-eu-over-langsmith.md
 [ADR-1010]: docs/decisions/1010-tracing-is-a-project-setting.md
 [ADR-1020]: docs/decisions/1020-attribution-is-an-opaque-digest-attached-by-the-driver.md
