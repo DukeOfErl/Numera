@@ -41,6 +41,22 @@ CYTOSKELETON = re.compile(
     re.I,
 )
 
+#: What the app's own example questions ask about beyond that (ADR-2150): how many ribosomes an
+#: *E. coli* cell has, and how big *E. coli* and mouse cells are. The organism as the corpus spells
+#: it; a canyon mouse is another species.
+CELL_ORGANISM = re.compile(r"escherichia coli|mus musculus", re.I)
+RIBOSOME = re.compile(r"\bribosomes?\b", re.I)
+RIBOSOME_UNITS = {"ribosomes/cell", "copies/cell"}
+EXTENT = re.compile(r"\b(volume|diameter|radius|width|length|size)\b", re.I)
+CELL = re.compile(r"\b(cells?|\w+cytes?|eggs?|\w*fibroblasts?|neurons?|soma|macrophages?)\b", re.I)
+#: A part of the cell, or a difference between sizes, is not the cell's size.
+NOT_THE_CELL = re.compile(
+    r"envelope|membrane|\bwall|periplasm|nucle|organelle|dendrit|axon|change", re.I
+)
+#: The unit is the evidence that a "size" is an extent: a cycle length is in days, a specific
+#: volume in μl/ml/OD.
+EXTENT_UNITS = {"nm", "μm", "µm", "um", "μm^3", "µm^3", "um^3", "fl", "pl"}
+
 #: A method that reads as a calculation, an estimate or a model rather than a measurement.
 CALCULATED = re.compile(
     r"calculat|estimat|assum|derived from|model(l)?ed|simulat|theoretical|computed", re.I
@@ -54,6 +70,14 @@ DOUBT = re.compile(
     r"order of magnitude|ballpark|\bguess|speculat|disput|controvers|inconsisten|discrepan",
     re.I,
 )
+
+#: Entries read in full and left out, because the record's own text shows the value is not a
+#: measurement of what the property names, and nothing in its fields says so (ADR-2150). By id
+#: rather than by a word rule: the words are ordinary ones that other entries use soundly.
+READ_AND_LEFT_OUT = {
+    108946: "extrapolated to E. coli from the ribosome density of Spiroplasma melliferum",
+    114286: "filed as the diameter of MEFs; the sentence it quotes gives the size of their nuclei",
+}
 
 #: The span beyond which two bounds cannot be one measurement; the ask package's threshold.
 IMPLAUSIBLE_SPAN = 1_000_000
@@ -78,6 +102,7 @@ class Refusal(StrEnum):
     NO_UNIT = "no unit"
     GARBLED_UNIT = "a unit with a character the export garbled"
     DOUBT = "its own prose says the value is unsure, or a rule of thumb"
+    NOT_WHAT_IT_NAMES = "read in full: not a measurement of what it names"
 
 
 class CuratedEntry(Frozen):
@@ -120,16 +145,30 @@ def _text(raw: dict, *keys: str) -> str:
     return " ".join(str(raw.get(key) or "") for key in keys)
 
 
+def _in_slice(raw: dict) -> bool:
+    organism, quantity = _text(raw, "organism"), _text(raw, "property")
+    if YEAST.search(organism) or CYTOSKELETON.search(quantity + " " + _keywords(raw)):
+        return True
+    if not CELL_ORGANISM.search(organism):
+        return False
+    units = _text(raw, "units").strip().lower()
+    if RIBOSOME.search(quantity) and units in RIBOSOME_UNITS:
+        return True
+    return bool(
+        EXTENT.search(quantity)
+        and CELL.search(quantity)
+        and not NOT_THE_CELL.search(quantity)
+        and units in EXTENT_UNITS
+    )
+
+
 def refusal(raw: dict) -> Refusal | None:
     """The first reason this entry may not be curated, or None if there is none.
 
     The guard is here rather than in the loader or the command: a second caller -- the ask agent
     reading curated entries, a test, a re-load -- must not be able to admit an entry that skips it.
     """
-    if not (
-        YEAST.search(str(raw.get("organism") or ""))
-        or CYTOSKELETON.search(_text(raw, "property") + " " + _keywords(raw))
-    ):
+    if not _in_slice(raw):
         return Refusal.OUT_OF_SCOPE
     value, low, high = (_number(raw.get(k)) for k in ("value", "range_low", "range_high"))
     if value is None and (low is None or high is None):
@@ -153,6 +192,8 @@ def refusal(raw: dict) -> Refusal | None:
         return Refusal.GARBLED_UNIT
     if DOUBT.search(_text(raw, "property", "comments", "measurement_method", "keywords")):
         return Refusal.DOUBT
+    if int(raw["entry_id"]) in READ_AND_LEFT_OUT:
+        return Refusal.NOT_WHAT_IT_NAMES
     return None
 
 

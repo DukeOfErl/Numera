@@ -12,6 +12,11 @@ any release; `1.0.0` when it stabilizes.
 
 ### Added
 
+- **The curated tier covers *E. coli* ribosome counts and *E. coli* and mouse cell sizes**
+  (ADR-2150): 443 entries, from 423. The store had none of them, though the app's own examples ask
+  for them. Two entries that pass every other rule are left out by id, because their own text shows
+  the value is not a measurement of what they name.
+
 - **The README says the code carries no licence** (all rights reserved, by choice), and which
   material here belongs to others: the open-access paper fixtures and the BioNumbers-derived data.
 - **A commit that adds an email address is refused** (`bin/check_addresses.py`, a pre-commit
