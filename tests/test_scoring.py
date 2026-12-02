@@ -860,6 +860,32 @@ def test_peers_must_share_the_unit_as_well_as_the_organism():
     assert peers_too_few((99,), all_ids(population), population) == ()
 
 
+@pytest.mark.parametrize(
+    ("length", "concentration"),
+    [("μm", "μM"), ("mm", "mM"), ("nm", "nM"), ("pm", "pM"), ("m", "M")],
+)
+def test_a_length_and_a_concentration_are_not_peers_though_only_case_tells_them_apart(
+    length, concentration
+):
+    """Lower-cased, 47 pools of the corpus held both."""
+    lengths = tuple(
+        an_entry(entry_id=i, value=float(i), units=length) for i in range(1, MIN_PEERS + 2)
+    )
+    cited = an_entry(entry_id=99, value=1e6, units=concentration)
+    population = lengths + (cited,)
+    assert peers_too_few((99,), all_ids(population), population) == (99,)
+    assert outliers_among_peers((99,), all_ids(population), population) == ()
+
+
+@pytest.mark.parametrize(("one", "other"), [("Copies/cell", "copies/cell"), ("mg/mL", "mg/ml")])
+def test_spellings_of_one_unit_that_differ_by_case_stay_peers(one, other):
+    """The corpus spells 203 pools two ways; telling every case apart would split them."""
+    peers = tuple(an_entry(entry_id=i, value=float(i), units=one) for i in range(1, MIN_PEERS + 2))
+    cited = an_entry(entry_id=99, value=1e6, units=other)
+    population = peers + (cited,)
+    assert peers_too_few((99,), all_ids(population), population) == ()
+
+
 def test_an_entry_with_no_unit_at_all_is_not_pooled():
     """`_peer_pool` skips an entry with no unit, and nothing asserted it. A blank
     unit is not a quantity two entries can be said to share."""

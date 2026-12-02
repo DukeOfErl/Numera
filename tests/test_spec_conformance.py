@@ -888,6 +888,10 @@ COVERED.update(
         "Only entries with no sign of doubt are curated": (
             "test_bionumbers_curated.py::test_each_sign_of_doubt_keeps_an_entry_out",
             "test_bionumbers_curated.py::test_what_reads_like_doubt_and_is_not_still_admits",
+            "test_bionumbers_curated.py::test_an_e_coli_or_mouse_cell_size_or_ribosome_count_is_in_the_slice",
+            "test_bionumbers_curated.py::test_the_wider_slice_stops_at_the_cell_and_at_those_two_organisms",
+            "test_bionumbers_curated.py::test_the_wider_slice_relaxes_no_other_rule",
+            "test_bionumbers_curated.py::test_an_entry_read_and_found_wrong_is_left_out_whoever_loads_it",
             "test_bionumbers_curated.py::test_the_approximate_hedge_travels_with_the_entry",
         ),
         "The curated tier is loaded whole and says what it left out": (

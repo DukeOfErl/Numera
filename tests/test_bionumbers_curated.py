@@ -48,7 +48,7 @@ def test_an_entry_with_nothing_against_it_is_curated():
 @pytest.mark.parametrize(
     ("changes", "reason"),
     [
-        ({"organism": "Escherichia coli", "property": "Number of ribosomes"}, Refusal.OUT_OF_SCOPE),
+        ({"organism": "Human Homo sapiens"}, Refusal.OUT_OF_SCOPE),
         ({"value": None}, Refusal.NO_VALUE),
         ({"value": None, "range_low": 3.0}, Refusal.NO_VALUE),
         ({"measurement_method": ""}, Refusal.NOT_MEASURED),
@@ -93,6 +93,148 @@ def test_each_sign_of_doubt_keeps_an_entry_out(changes, reason):
 )
 def test_what_reads_like_doubt_and_is_not_still_admits(changes):
     assert curated.refusal(an_entry(**changes)) is None
+
+
+ECOLI = {"organism": "Bacteria Escherichia coli"}
+MOUSE = {"organism": "Mouse Mus musculus"}
+
+
+def _sizes(organism, unit, *properties):
+    return [organism | {"property": text, "units": unit} for text in properties]
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        # Worded as the corpus words them (ADR-2150), so that each alternative of the patterns is
+        # the only thing letting some case in.
+        ECOLI | {"property": "Number of ribosomes 4 hours into cell growth"},
+        ECOLI | {"property": "Number of ribosomes in stationary phase", "units": "Copies/cell"},
+        ECOLI | {"property": "No. of ribosomes per E. coli TG1 at OD550=3.3 on LB broth"},
+        *_sizes(
+            ECOLI,
+            "μm^3",
+            "Cell volume",
+            "Cell total volume",
+            "Cell volume in exponential culture",
+            "Cell volume at μ=0.11h^-1",
+            "Mean cell volume of E. coli ML30G in minimal medium",
+            "Average cell volume",
+            "Single cell volume when grown on complex medium",
+            "Volume of cells, stationary phase",
+            "Volume of cells (stationary phase)",
+            "Cell volume; stationary phase",
+        ),
+        *_sizes(ECOLI, "um^3", "Cell volume"),
+        *_sizes(ECOLI, "fL", "Cell volume"),
+        *_sizes(ECOLI, "nm", "Cell radius"),
+        *_sizes(
+            ECOLI,
+            "μm",
+            "Cell length when grown on complex medium",
+            "Cell diameter",
+            "Width of cells with generation times of 22 and 72 minutes",
+        ),
+        *_sizes(
+            MOUSE,
+            "μm",
+            "Size of mouse embryonic stem cell",
+            "Diameter of NIH/3T3 embryonic fibroblast cell",
+            "Diameter of J774A .1 blood cell",
+        ),
+        *_sizes(MOUSE, "pL", "Oocyte volume", "Volume of NIH 3T3 fibroblasts not expressing ras"),
+        *_sizes(
+            MOUSE,
+            "μm^3",
+            "Volume of reticulocyte",
+            "Mean volume of freshly isolated T cells from spleen and lymph nodes",
+        ),
+    ],
+)
+def test_an_e_coli_or_mouse_cell_size_or_ribosome_count_is_in_the_slice(changes):
+    assert curated.refusal(an_entry(**changes)) is None
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        # The organism.
+        {"organism": "Human Homo sapiens", "property": "Cell volume", "units": "μm^3"},
+        {"organism": "Canyon mouse Peronyscus", "property": "Cell volume", "units": "μm^3"},
+        # A count that is not of ribosomes, and a ribosome quantity that is not a count.
+        ECOLI | {"property": "Number of RNA polymerases", "units": "Copies/cell"},
+        ECOLI | {"property": "Number of ribosome recycling factors", "units": "Copies/cell"},
+        ECOLI | {"property": "Number of mRNAs per ribosome", "units": "Copies/cell"},
+        ECOLI | {"property": "Fraction of the number of ribosomes", "units": "Copies/cell"},
+        ECOLI | {"property": "Number of ribosomes", "units": "Ribosomes/μm^3"},
+        # The unit.
+        *_sizes(ECOLI, "μl/ml/OD", "Cell volume"),
+        *_sizes(MOUSE, "days", "Cell length"),
+        # Molar, which differs from a length by case alone.
+        *_sizes(ECOLI, "μM", "Cell length"),
+        *_sizes(ECOLI, "nM", "Cell length"),
+        # Something in, on or about a cell, or no cell at all.
+        *_sizes(
+            ECOLI,
+            "nm",
+            "Size of 70s (intact) of ribosome",
+            "Width of cell envelope of E. coli B",
+            "Cell envelope width",
+            "Diameter of plasmid DNA foci in cells",
+        ),
+        *_sizes(
+            MOUSE,
+            "μm",
+            "Diameter of mitochondria in cardiomyocytes",
+            "Diameter of secretory granules in beta cells",
+            "Synapse diameter on neurons",
+            "Average width of planar Purkinje cell dendritic tree",
+            "Volume of mouse blastomere at two cell stage",
+            "Length of whisker",
+            "Length of cell cycle",
+        ),
+        *(
+            change
+            for preposition in "at between from in of on per with within".split()
+            for change in _sizes(MOUSE, "μm", f"Diameter of vesicles {preposition} cells")
+        ),
+        # A statistic or a difference, not a size.
+        *_sizes(
+            ECOLI,
+            "μm",
+            "Standard deviation of cell length",
+            "Average change in cell size from the ancestral state",
+            "Cell length increase",
+        ),
+        # A cell four words on is too far to be what was measured.
+        *_sizes(MOUSE, "μm", "Diameter of the very small round cell"),
+    ],
+)
+def test_the_wider_slice_stops_at_the_cell_and_at_those_two_organisms(changes):
+    assert curated.refusal(an_entry(**changes)) is Refusal.OUT_OF_SCOPE
+
+
+@pytest.mark.parametrize(
+    ("changes", "reason"),
+    [
+        ({"measurement_method": ""}, Refusal.NOT_MEASURED),
+        ({"reference_pubmed_id": None}, Refusal.NO_REFERENCE),
+        ({"range_fused": True}, Refusal.FUSED_RANGE),
+        ({"comments": "a rule of thumb"}, Refusal.DOUBT),
+    ],
+)
+def test_the_wider_slice_relaxes_no_other_rule(changes, reason):
+    raw = an_entry(**(ECOLI | {"property": "Number of ribosomes in stationary phase"} | changes))
+    assert curated.refusal(raw) is reason
+
+
+@pytest.mark.parametrize("entry_id", [108946, 114286, *range(109355, 109360)])
+def test_an_entry_read_and_found_wrong_is_left_out_whoever_loads_it(entry_id):
+    raw = an_entry(entry_id=entry_id)
+    assert curated.refusal(raw) is Refusal.NOT_WHAT_IT_NAMES
+    assert curated.refusal(raw | {"entry_id": str(entry_id)}) is Refusal.NOT_WHAT_IT_NAMES
+    with pytest.raises(ValueError, match="read in full"):
+        curated.entry(raw)
 
 
 def test_the_approximate_hedge_travels_with_the_entry():

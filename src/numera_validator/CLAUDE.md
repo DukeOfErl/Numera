@@ -21,7 +21,7 @@ tool; if the extractor seems to need to search the paper, give it the whole pape
 | `review.py` | What a screen shows, as pure functions: the two texts in an uninformative order and as the paper wrote them, the whole table a cell sits in (ADR-0940), the condition rows, each step's completeness rule. Core, so the simulated review needs no ask extra |
 | `deployment.py` | What the page takes from the deployment: `store_engine` (`[connections.review]` first, `NUMERA_REVIEW_DB_URL` second, never the trail's `[connections.usage]`, ADR-2000) and `reviewer_role_of` (the account's rung; dev and admin are none). The one module that may import `numera_ask` |
 | `harvest.py` | Harvest mode (ADR-0950): the classes of number wanted and not wanted, the instruction built from extraction's, the three model-written labels, the twenty-claim bound, one scope per domain (ADR-1500), `organismal` among them |
-| `curated.py` | The curated tier (ADR-1510): which BioNumbers entries in the slice nothing marks doubtful, and why each other one is left out |
+| `curated.py` | The curated tier (ADR-1510, ADR-2150): which BioNumbers entries in the slice nothing marks doubtful, and why each other one is left out |
 | `cli.py` | `numera-validator discover \| harvest \| extract \| load \| curate \| status \| simulate-review \| upgrade-store` |
 | `paths.py` | `data/europepmc/`, `data/runs/`; a test asks git that both stay ignored |
 | `readings.py` | A reviewer's typed value against the stored one: both parsed through `quotes.fold` and pint (±, ~, number words, thousands, exponents, `u` for µ), compared at the reader's precision; four closed states, a hint and no verdict. `store.record_choice` computes it |

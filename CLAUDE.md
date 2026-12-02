@@ -96,6 +96,8 @@ what let the blocks drift: no branch can see another's copy.
 | `review-store-section` | `2000`–`2040` — `2000` written; reserved 2026-11-22, after `add-monitor-dashboard`'s `1950`–`1990` on `feat/monitor-dashboard` |
 | `chore/first-use-alerts-to-numera-ops` (no OpenSpec change: the requirement's text is unchanged; where it is delivered moved) | `2050`–`2090` — `2050` written; reserved 2026-11-23, after `review-store-section`'s `2000`–`2040` |
 | `chore/cheaper-test-loop` (no OpenSpec change: tooling, no behaviour of the app) | `2100`–`2140` — `2100`, `2110` written; reserved 2026-11-24, after `chore/first-use-alerts-to-numera-ops`' `2050`–`2090` |
+| `widen-curated-slice` | `2150`–`2190` — `2150` written; reserved 2026-12-02, after `chore/cheaper-test-loop`'s `2100`–`2140` |
+| `match-common-names` | `2200`–`2240` — `2200` written; reserved 2026-12-02, after `widen-curated-slice`'s `2150`–`2190` |
 
 Gaps between blocks are deliberate — room to widen without renumbering. The last
 two rows are reserved **before their changes exist**, because a change gets

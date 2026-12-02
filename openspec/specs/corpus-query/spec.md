@@ -4,7 +4,9 @@
 Gives the agent a bounded, read-only way to look things up in a corpus of quantities: find candidate
 entries, read one in full, and discover what vocabulary the corpus actually uses. The surface is
 deliberately small, because every tool is a way for the agent to go wrong.
+
 ## Requirements
+
 ### Requirement: Search returns compact rows, bounded in number
 
 Search SHALL return a capped number of compact rows rather than full entries, and SHALL report how
@@ -139,6 +141,12 @@ the corpus, built from the corpus itself and shared across all sessions. Search 
 that a widely used abbreviation resolves to the stored value without the agent first having to
 discover the corpus's wording.
 
+A common name written before a binomial in a stored value SHALL also reach the entries stored under
+that binomial alone, so that a species is found whichever way its source wrote it. Something stored
+under a longer name, such as a virus named after the species, SHALL NOT be reached that way.
+For a short, listed set of laboratory species, the binomial SHALL also reach the entries stored
+under the species' common name alone; no other common name is taken to mean one species.
+
 This index is deliberately deterministic and shared rather than learned per user. It is the same
 mapping for everyone, it can be inspected and corrected, and a search that used it can be explained.
 Accumulating the same knowledge as per-session memory would make retrieval vary between users for no
@@ -147,6 +155,22 @@ benefit, and make a wrong mapping invisible.
 #### Scenario: A common abbreviation is used
 - **WHEN** a search uses a widely used short form of an organism name, such as `E. coli`
 - **THEN** entries stored under the corpus's own wording for that organism are matched
+
+#### Scenario: A common name is used for a species stored without it
+- **WHEN** a search uses `fission yeast` and entries are stored both as `Fission yeast Schizosaccharomyces pombe` and as `Schizosaccharomyces pombe`
+- **THEN** both are matched
+
+#### Scenario: A laboratory species stored under its common name alone
+- **WHEN** a search uses `Homo sapiens` and entries are stored as `human`
+- **THEN** they are matched
+
+#### Scenario: A common name that covers several species
+- **WHEN** a search uses `Candida albicans` and entries are stored as `yeast`
+- **THEN** they are not matched
+
+#### Scenario: A longer name begins with the species
+- **WHEN** a search uses a common name whose species' binomial also begins the name of a virus stored in the corpus
+- **THEN** the virus's entries are not matched
 
 #### Scenario: The index is inspected
 - **WHEN** the index is examined
@@ -242,4 +266,3 @@ is malformation and be given the same file back.
 - **WHEN** a corpus record carries neither the current nor the superseded identifier key
 - **THEN** it is reported as an unusable record
 - **AND** it is not attributed to a superseded contract
-

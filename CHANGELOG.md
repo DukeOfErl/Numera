@@ -12,6 +12,11 @@ any release; `1.0.0` when it stabilizes.
 
 ### Added
 
+- **The curated tier covers *E. coli* ribosome counts and *E. coli* and mouse cell sizes**
+  (ADR-2150): 438 entries, from 423. The store had none of them, though the app's own examples ask
+  for them. Seven entries that pass every other rule are left out by id, because their own text does
+  not show the value to be a measurement of what they name.
+
 - **The README says the code carries no licence** (all rights reserved, by choice), and which
   material here belongs to others: the open-access paper fixtures and the BioNumbers-derived data.
 - **A commit that adds an email address is refused** (`bin/check_addresses.py`, a pre-commit
@@ -118,6 +123,16 @@ any release; `1.0.0` when it stabilizes.
 
 ### Fixed
 
+- **A search by a species' common name reaches its harvested values** (ADR-2200). "Fission yeast"
+  found only the BioNumbers entries, which write the common name before the binomial; 25 fission
+  yeast and 39 budding yeast values were missed and read as not covered. "Homo sapiens",
+  "Mus musculus", "Gallus gallus" and "Rattus norvegicus" likewise reach "human", "mouse",
+  "chicken" and "rat". The first page's ring question names the actin ring, as the store does.
+- **The evaluation's outlier check no longer compares a length with a concentration.** It dropped
+  the unit's case, so `mm` and `mM` were one unit: 47 of 5,155 groups held both. No question of the
+  current set was affected.
+- **The door's mouse chart no longer shows a MEF bar.** BioNumbers files the entry (114286) as the
+  diameter of the cells; the sentence it quotes gives the size of their nuclei.
 - **A harvested value's label no longer depends on the clock.** When a paper had been extracted
   more than once, the runs were ordered by the time each was loaded, so a system clock stepping
   back between two loads swapped them, and every label of the earlier run gained a `.2`. That was
