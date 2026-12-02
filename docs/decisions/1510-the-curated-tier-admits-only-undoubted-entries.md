@@ -1,6 +1,6 @@
 # ADR-1510: BioNumbers entries enter as the curated tier only where nothing marks them doubtful
 
-- **Status:** accepted
+- **Status:** accepted; amended by ADR-2150 (a wider slice, and entries left out by id)
 - **Date:** 2026-10-07
 - **Pull request:** not yet opened — branch `feat/harvest-prototype`, change `add-harvest-prototype`
 

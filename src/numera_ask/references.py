@@ -108,7 +108,8 @@ def short_from_bionumbers(reference: str) -> str:
     "von der Haar" and "Giddings ... Jr" included -- and initials, or end in "et al."; the year is
     the first four-digit year after them. **The cheap direction is giving
     none**: a missing short form costs one grey word beside the organism, a wrong year mis-dates a
-    paper while looking right (ADR-1850, measured over the store's 423 curated references).
+    paper while looking right (ADR-1850, measured on 2026-10-17 over the store's 423 curated
+    references then).
     """
     head, sep, rest = reference.partition(". ")
     if not sep or not rest:
