@@ -10,6 +10,7 @@ one tool call -- and would bury the few relevant entries among the rest.
 
 from __future__ import annotations
 
+import re
 from collections import Counter, defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -114,6 +115,23 @@ def _abbreviated_binomials(organism: str) -> set[str]:
     return out
 
 
+#: A capitalised word and a lower-case one: a binomial, or the start of a common name.
+_PAIR = re.compile(r"[A-Z][a-z]{2,} [a-z]{3,}\b")
+
+
+def _common_name(organism: str) -> tuple[str, str] | None:
+    """The common name written before a binomial, and the binomial, both in lower case.
+
+    The last pair is the binomial, so "Fission yeast Schizosaccharomyces pombe" is
+    "fission yeast" and not a genus Fission. None where nothing precedes it.
+    """
+    pairs = list(_PAIR.finditer(organism))
+    if not pairs:
+        return None
+    name = organism[: pairs[-1].start()].strip().lower()
+    return (name, pairs[-1].group().lower()) if name else None
+
+
 class CorpusRepository:
     def __init__(self, entries: tuple[Entry, ...]) -> None:
         self._entries = entries
@@ -139,12 +157,25 @@ class CorpusRepository:
         # what "E. coli" reaches. The readable form stays the one `aliases()`
         # exposes, because that index is meant to be read and corrected by a person.
         self._alias_keys = {_unpunctuated(k): k for k in self._aliases}
+        # A harvested entry names the species alone, a BioNumbers one puts the common name before
+        # it, so a common name is a substring of the second only (ADR-2200). The bare name must be
+        # the binomial and nothing more: "Micromonas pusilla virus MPv" is not an alga.
+        stored: dict[str, set[str]] = defaultdict(set)
+        for organism in self._organisms:
+            stored[organism.lower()].add(organism)
+        common: dict[str, set[str]] = defaultdict(set)
+        for organism in self._organisms:
+            named = _common_name(organism)
+            if named is not None and named[1] in stored:
+                common[named[0]] |= stored[named[1]]
+        self._common_names = {k: frozenset(v) for k, v in common.items()}
 
     # -- inspection -------------------------------------------------------
 
     def aliases(self) -> dict[str, frozenset[str]]:
         """The index, readable and correctable. Deliberately not learned."""
-        return dict(self._aliases)
+        # A common name is never an abbreviation ("e. coli"), so the two do not collide.
+        return self._aliases | self._common_names
 
     def __len__(self) -> int:
         return len(self._entries)
@@ -209,7 +240,7 @@ class CorpusRepository:
         return result
 
     def resolve_organism(self, term: str) -> frozenset[str]:
-        """Stored organism values a term refers to: aliases first, then substrings.
+        """Stored organism values a term refers to: aliases, substrings, then common names.
 
         Public because the evaluation has to judge "did the agent search for the
         asked organism" with the same resolution `search` uses. A harness that
@@ -221,6 +252,9 @@ class CorpusRepository:
         canonical = self._alias_keys.get(_unpunctuated(term))
         stored = set(self._aliases.get(canonical or key, ()))
         stored.update(o for o in self._organisms if key in o.lower())
+        for name, species in self._common_names.items():
+            if key in name:
+                stored |= species
         return frozenset(stored)
 
     def resolve_property(self, term: str) -> frozenset[str]:
