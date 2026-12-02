@@ -52,6 +52,7 @@ from . import (
     hosted_trace,
     messages,
     objections,
+    pills,
     trace,
     trail_store,
     trust_marks,
@@ -61,7 +62,7 @@ from .agent import AskAgent
 from .authorization import Refused, allowed, require
 from .citations import DELIMITED, citations
 from .config import Config, env_setting, format_usd, refuse_retired_env
-from .corpus import Harvest, Origin, entry_key, load_configured
+from .corpus import Harvest, Origin, load_configured
 from .events import Answer, AnswerEntries, EndReason, Event, QuestionEnded, Retrieval
 from .permissions import Identity, Permission
 from .repository import CorpusRepository
@@ -1730,14 +1731,10 @@ _CITATION_RUN = re.compile(rf"{DELIMITED.pattern}(?:,?\s*{DELIMITED.pattern})*")
 #: The page's own styles for the pills, the evidence list and the header line (ADR-1850). Colours
 #: are `currentColor` with opacity wherever they can be, so the page follows the reader's light or
 #: dark theme; only the amber prototype line and the caution carry colours of their own.
-PAGE_CSS = """
-<style>
-.sn-pill { display: inline-flex; align-items: center; gap: 0.3em; margin-left: 0.25em;
-  padding: 0 0.4em; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px;
-  font-size: 0.78em; line-height: 1.55; white-space: nowrap; vertical-align: baseline; }
-.sn-pill b { font-weight: 600; }
-.sn-pill .sn-stars, .sn-ev .sn-stars { letter-spacing: 0.02em; }
-.sn-sim { font-style: italic; opacity: 0.7; }
+PAGE_CSS = (
+    "<style>\n"
+    + pills.CSS
+    + """
 table.sn-ev { width: 100%; border-collapse: collapse; table-layout: auto; font-size: 0.92rem; }
 table.sn-ev th { text-align: left; font-size: 0.72rem; letter-spacing: 0.06em;
   text-transform: uppercase; font-weight: 600; opacity: 0.65; padding: 0 0.5rem 0.4rem;
@@ -1756,33 +1753,13 @@ table.sn-ev td.sn-t, table.sn-ev td.sn-i { white-space: nowrap; }
 @media (prefers-color-scheme: dark) { .sn-proto { color: #fbbf24; } }
 </style>
 """
+)
 
 
 def draw_page_style() -> None:
     """The page's styles, once per run. Style alone goes to Streamlit's event container, so it
     takes no space on the page (`st.html`, read from the installed 1.61.1)."""
     st.html(PAGE_CSS)
-
-
-def _stars_html(stars: str) -> str:
-    """The drawn tier with `sim` set apart: "★★★☆☆ sim ⚠️" is stars, mark, caution."""
-    if not stars:
-        return ""
-    words = stars.split(" ")
-    out = [f'<span class="sn-stars">{html.escape(words[0])}</span>']
-    for word in words[1:]:
-        if word == trust_marks.SIMULATED:
-            out.append(f'<span class="sn-sim">{html.escape(word)}</span>')
-        else:
-            out.append(html.escape(word))
-    return " ".join(out)
-
-
-def _pill(number: int, entry_id: str, stars: str) -> str:
-    """One citation: the entry's number, then its tier where it has one; the id on hover."""
-    title = html.escape(bionumbers.label(entry_key(entry_id)), quote=True)
-    inner = f"<b>{number}</b>" + (f" {_stars_html(stars)}" if stars else "")
-    return f'<span class="sn-pill" title="{title}">{inner}</span>'
 
 
 def answer_markdown(
@@ -1813,7 +1790,7 @@ def answer_markdown(
         ids = [str(i) for i in citations(match.group(0))]
         if not ids or not all(i in numbers for i in ids):
             return match.group(0)
-        return "".join(_pill(numbers[i], i, stars.get(i, "")) for i in ids)
+        return "".join(pills.pill(numbers[i], i, stars.get(i, "")) for i in ids)
 
     def run(match: re.Match) -> str:
         return DELIMITED.sub(group, match.group(0))
@@ -1865,7 +1842,7 @@ def evidence_html(rows: Iterable[entries_table.Row], numbers: Mapping[str, int])
             f'<td class="sn-v">{_value_cell(row)}</td>',
         ]
         if tiered:
-            cells.append(f'<td class="sn-t">{_stars_html(row.stars)}</td>')
+            cells.append(f'<td class="sn-t">{pills.stars_html(row.stars)}</td>')
         label = html.escape(bionumbers.label(row.entry_id))
         cells.append(f'<td class="sn-i"><span class="sn-id">{label}</span></td>')
         body.append("<tr>" + "".join(cells) + "</tr>")

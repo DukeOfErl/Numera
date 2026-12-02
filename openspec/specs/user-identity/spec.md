@@ -747,8 +747,10 @@ A chart in an example SHALL be drawn from the figures the answer's run cited, an
 never by a model, and SHALL say that charts are not yet something the application
 does.
 
-The door SHALL show citations as entry identifiers set apart from the prose, and every
-example SHALL say that the application itself gives full citations.
+The door SHALL draw a citation as the application does: a pill numbered in the order the example
+meets its entry, with the entry's identifier on hover. Stars SHALL be drawn only for an entry that
+is in a trust tier, never for one that is in none. Every example SHALL say that the application
+itself gives full citations.
 
 The examples SHALL accept nothing from the visitor: there is no input a question
 could go through, and nothing a visitor does to them reaches the agent or writes a
@@ -770,8 +772,12 @@ the examples without animation.
 
 #### Scenario: Citations are set apart, and the full ones are elsewhere
 - **WHEN** an example's answer cites entries
-- **THEN** the identifiers are drawn apart from the prose, a run of them together
+- **THEN** each citation is the application's numbered pill
 - **AND** the example ends by saying the application gives full citations
+
+#### Scenario: A cited entry is in no trust tier
+- **WHEN** an example cites an entry the curated tier does not hold
+- **THEN** its pill has a number and no stars
 
 #### Scenario: A shortened answer says what was changed
 - **WHEN** an example's answer differs from the one its run recorded
