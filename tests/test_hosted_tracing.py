@@ -168,7 +168,9 @@ def test_langfuse_is_not_imported_unless_tracing_is_on(tmp_path, setting, import
     """
     tests = str(Path(__file__).parent)
     src = str(Path(__file__).parents[1] / "src")
-    env = {"PATH": "/usr/bin:/bin", "HOME": str(tmp_path)}
+    # TMPDIR because the probe makes a directory: without it, and with /tmp read-only (a
+    # sandbox), Python falls back to the working directory and leaves it in the checkout.
+    env = {"PATH": "/usr/bin:/bin", "HOME": str(tmp_path), "TMPDIR": str(tmp_path)}
     if setting:
         env |= {hosted_trace.SETTING: setting, **CREDENTIALS, "LANGFUSE_BASE_URL": UNREACHABLE}
     out = subprocess.run(
