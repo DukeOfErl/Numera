@@ -370,7 +370,7 @@ instruction here used to say "rebase", written before anything else could write 
 2. **Secrets are copied into the environment** at the top of `streamlit_app.py`.
    Root-level secrets do become environment variables, but on first access, and the
    agent reads `os.environ` deep inside itself.
-3. **The corpus is fetched into the container** by `numera_ask/hosted.py` when
+3. **The corpus, or the harvest store, is fetched into the container** by `numera_ask/hosted.py` when
    `CORPUS_URL` is set, verified against `CORPUS_SHA256`, and renamed into place only
    once whole. A truncated download is valid JSONL that answers plausibly from
    whatever arrived, so an unverified corpus is refused — including when no digest is
@@ -383,6 +383,17 @@ instruction here used to say "rebase", written before anything else could write 
 | `CORPUS_URL` | the release asset's **API** URL: `https://api.github.com/repos/OWNER/REPO/releases/assets/<id>`. `browser_download_url` needs a session, not a token. |
 | `CORPUS_TOKEN` | a fine-grained token, **Contents: Read-only on that one repository**, nothing else |
 | `CORPUS_SHA256` | `sha256sum` of the corpus. Without it the app refuses to start rather than serving an unverified copy. |
+
+The same three describe the harvest store when that is what the deployment serves. Which one
+it is follows from which path is set: **`NUMERA_CORPUS` for the corpus file or `NUMERA_STORE` for
+the store, a plain path, never both.** To switch, in one edit of the secrets box: replace one
+path setting with the other, point `CORPUS_URL` at the other asset and give its
+`CORPUS_SHA256`. Then **reboot the app** from its menu: secrets are copied into the
+environment once and never removed from it, so without a reboot the old path stays set and
+the page refuses both.
+
+The store is uploaded as the SQLite file itself. The SQL dump in the private data repository
+is its backup, and the app cannot read it.
 
 Check the URL and token from a terminal before pasting them into the app's secrets:
 

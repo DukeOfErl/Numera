@@ -16,6 +16,7 @@ import hashlib
 from pathlib import Path
 
 import pytest
+import store_double
 
 from numera_ask.corpus import CorpusUnavailable
 from numera_ask.hosted import fetch_corpus
@@ -89,6 +90,12 @@ def test_no_url_configured_names_what_is_missing(tmp_path):
         fetch_corpus("", "", tmp_path / "bionumbers.jsonl", DIGEST)
 
 
+def test_no_destination_configured_names_the_settings(source):
+    """Half-way through switching the corpus for the store, neither is set."""
+    with pytest.raises(CorpusUnavailable, match="NUMERA_STORE"):
+        fetch_corpus(source, "", Path(""), DIGEST)
+
+
 def test_the_token_never_reaches_the_message(tmp_path):
     """These sentences are drawn on a public page."""
     dest = tmp_path / "bionumbers.jsonl"
@@ -132,6 +139,73 @@ def test_the_page_shows_a_refused_corpus_as_a_sentence(fresh_caches, monkeypatch
     assert not at.exception, "a bad corpus is a condition to report, not a traceback"
     assert any("Refusing to answer from it" in error.value for error in at.error)
     assert not at.chat_input, "and no question is taken against a corpus we would not trust"
+
+
+def _hosted_store(monkeypatch, tmp_path) -> Path:
+    """A page configured to fetch the invented store; returns where it should land."""
+    served = store_double.build(tmp_path / "served.sqlite")
+    dest = tmp_path / "container" / "store.sqlite"
+    monkeypatch.setenv("CORPUS_URL", served.as_uri())
+    monkeypatch.setenv("CORPUS_SHA256", hashlib.sha256(served.read_bytes()).hexdigest())
+    monkeypatch.setenv("NUMERA_STORE", str(dest))
+    monkeypatch.delenv("NUMERA_CORPUS", raising=False)
+    monkeypatch.setenv("NUMERA_CHECKPOINTS", str(tmp_path / "c.sqlite"))
+    monkeypatch.setenv("NUMERA_TRACE", str(tmp_path / "trace.jsonl"))
+    monkeypatch.setenv("OPENROUTER_API_KEY", "not-a-key")
+    return dest
+
+
+def test_the_harvest_store_is_fetched_and_is_what_the_page_answers_from(
+    fresh_caches, monkeypatch, tmp_path
+):
+    """`resources` is the real one, watched rather than replaced: a file merely on disk
+    would pass while the page answered from something else."""
+    from streamlit.testing.v1 import AppTest
+
+    from numera_ask import web
+
+    dest = _hosted_store(monkeypatch, tmp_path)
+    real, loaded = web.resources, []
+
+    def watched(corpus=None, store=None):
+        loaded.append(real(corpus, store))
+        return loaded[-1]
+
+    monkeypatch.setattr(web, "resources", watched)
+    at = AppTest.from_file(APP, default_timeout=30).run()
+
+    assert not at.exception
+    assert not at.error
+    assert at.chat_input
+    assert dest.is_file()
+    # A harvested label, which no corpus file holds.
+    assert loaded[-1].get("PMC1000001-1") is not None
+
+
+def test_a_store_that_does_not_match_its_digest_is_refused(fresh_caches, monkeypatch, tmp_path):
+    from streamlit.testing.v1 import AppTest
+
+    dest = _hosted_store(monkeypatch, tmp_path)
+    monkeypatch.setenv("CORPUS_SHA256", "0" * 64)
+    at = AppTest.from_file(APP, default_timeout=30).run()
+
+    assert not at.exception
+    assert any("Refusing to answer from it" in error.value for error in at.error)
+    assert not dest.exists()
+    assert not at.chat_input
+
+
+def test_a_store_and_a_corpus_path_together_are_refused(fresh_caches, monkeypatch, tmp_path):
+    """The state a half-finished switch leaves in the secrets box."""
+    from streamlit.testing.v1 import AppTest
+
+    _hosted_store(monkeypatch, tmp_path)
+    monkeypatch.setenv("NUMERA_CORPUS", str(tmp_path / "corpus.jsonl"))
+    at = AppTest.from_file(APP, default_timeout=30).run()
+
+    assert not at.exception
+    assert any("not both" in error.value for error in at.error)
+    assert not at.chat_input
 
 
 def test_no_corpus_url_leaves_the_page_behaving_as_it_does_on_main(fresh_caches, monkeypatch, repo):

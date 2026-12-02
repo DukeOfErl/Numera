@@ -2,8 +2,9 @@
 
 **Deployment branch only.** A hosted container starts with nothing but the git
 checkout, and the corpus may not be in it: 21 MB whose licensing is unresolved
-(ADR-0170). So it is fetched at boot from somewhere only the deployment can reach --
-a release asset on a private repository -- into a path outside the checkout.
+(ADR-0170). So it -- or the harvest store, a SQLite file -- is fetched at boot from
+somewhere only the deployment can reach -- a release asset on a private repository --
+into a path outside the checkout.
 
 Policy rather than agent business, so it sits on the presentation side of the
 dependency line with `autobuild`, and it composes with `autobuild` rather than
@@ -15,8 +16,9 @@ boundary is *valid JSONL* with fewer entries. It would load, index, answer and c
 the only symptom would be "no entries matched" for questions whose entries were in
 the tail, which is indistinguishable from an honest miss. That is the failure this
 project exists to prevent, so a copy that does not match is refused rather than
-served. For the same reason an absent digest is a refusal too: a deployment that
-forgot to configure one must not silently get an unverified corpus.
+served. A replaced store is the same: it opens, and answers from whatever it holds.
+For the same reason an absent digest is a refusal too: a deployment that forgot to
+configure one must not silently get an unverified corpus.
 """
 
 from __future__ import annotations
@@ -72,6 +74,11 @@ def fetch_corpus(url: str, token: str, dest: Path, expected_sha256: str) -> Path
     a fetch that failed, a copy that does not match -- because both drivers already
     render that as a sentence instead of a stack trace.
     """
+    if not dest.name:
+        raise CorpusUnavailable(
+            "Neither NUMERA_CORPUS nor NUMERA_STORE is set, so there is nowhere to put "
+            "what CORPUS_URL names. Set exactly one of them to a path."
+        )
     if dest.is_file():
         return dest
     if not url:

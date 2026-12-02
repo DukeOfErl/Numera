@@ -85,7 +85,9 @@ def _corpus_in_this_container() -> str:
         hosted.fetch_corpus(
             url=os.environ.get("CORPUS_URL", ""),
             token=os.environ.get("CORPUS_TOKEN", ""),
-            dest=Path(env_setting("NUMERA_CORPUS")),
+            # One asset, and where it lands is whichever setting the page will read:
+            # both named is refused in `load_configured`, and neither in `fetch_corpus`.
+            dest=Path(env_setting("NUMERA_STORE") or env_setting("NUMERA_CORPUS")),
             expected_sha256=os.environ.get("CORPUS_SHA256", ""),
         )
     )
