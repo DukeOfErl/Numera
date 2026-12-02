@@ -28,6 +28,10 @@ from .events import EndReason, QuestionEnded
 from .messages import STOP_THE_RUN
 from .question_set import Question
 from .repository import CorpusRepository
+from .units import dimension
+
+#: What peers share: the organism, the unit without its case, and what that unit measures.
+Quantity = tuple[str, str, str | None]
 
 
 @dataclass(frozen=True)
@@ -341,13 +345,13 @@ def representative_value(entry: Entry) -> float | None:
 
 def _peer_pool(
     expected: tuple[int, ...], entries: tuple[Entry, ...]
-) -> dict[tuple[str, str], list[float]]:
+) -> dict[Quantity, list[float]]:
     """The question's expected entries, grouped by organism and unit string.
 
     Built once per question rather than scanned per citation: the report calls the
     peer functions for the group and again for each tag and each shape.
     """
-    grouped: dict[tuple[str, str], list[float]] = {}
+    grouped: dict[Quantity, list[float]] = {}
     wanted = set(expected)
     for entry in entries:
         if entry.entry_id not in wanted:
@@ -358,7 +362,7 @@ def _peer_pool(
     return grouped
 
 
-def _quantity_of(entry: Entry) -> tuple[str, str]:
+def _quantity_of(entry: Entry) -> Quantity:
     """What must match for two entries to be comparable: organism and unit.
 
     **The unit is the literal string, not its dimension**, and that is measured
@@ -371,13 +375,16 @@ def _quantity_of(entry: Entry) -> tuple[str, str]:
     The cost is real and is the cheap direction: `um^3` and the micro-sign form are
     one quantity and two pools, which cost six judgeable citations of 62 on the
     first baseline. A split pool judges less; a fused pool judges wrongly.
+
+    Case is dropped from the unit, since `Copies/cell` and `copies/cell` are one, and the
+    dimension put beside it, since `mm` and `mM` are not: without it 47 pools of the corpus
+    held both a length and a concentration (counted 2026-12-02).
     """
-    return (entry.organism, (entry.units or "").strip().lower())
+    unit = (entry.units or "").strip()
+    return (entry.organism, unit.lower(), dimension(unit))
 
 
-def _peers_of(
-    entry: Entry, pool: dict[tuple[str, str], list[float]], expected: set[int]
-) -> list[float]:
+def _peers_of(entry: Entry, pool: dict[Quantity, list[float]], expected: set[int]) -> list[float]:
     """The pool's other values for this entry's organism and unit.
 
     Where the entry is itself expected, one copy of its value is removed rather
