@@ -42,7 +42,7 @@ the examples without animation.
 - **AND** every value drawn is one the run cited, as the corpus stores it
 - **AND** the example says charts are upcoming
 
-#### Scenario: Citations are drawn as the application draws them
+#### Scenario: Citations are set apart, and the full ones are elsewhere
 - **WHEN** an example's answer cites entries
 - **THEN** each citation is the application's numbered pill
 - **AND** the example ends by saying the application gives full citations
