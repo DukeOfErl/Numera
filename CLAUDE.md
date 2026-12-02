@@ -98,6 +98,7 @@ what let the blocks drift: no branch can see another's copy.
 | `chore/cheaper-test-loop` (no OpenSpec change: tooling, no behaviour of the app) | `2100`–`2140` — `2100`, `2110` written; reserved 2026-11-24, after `chore/first-use-alerts-to-numera-ops`' `2050`–`2090` |
 | `widen-curated-slice` | `2150`–`2190` — `2150` written; reserved 2026-12-02, after `chore/cheaper-test-loop`'s `2100`–`2140` |
 | `match-common-names` | `2200`–`2240` — `2200` written; reserved 2026-12-02, after `widen-curated-slice`'s `2150`–`2190` |
+| `door-demo-current-ui` | `2250`–`2290` — `2250` written; reserved 2026-12-02, after `match-common-names`' `2200`–`2240` |
 
 Gaps between blocks are deliberate — room to widen without renumbering. The last
 two rows are reserved **before their changes exist**, because a change gets
@@ -203,11 +204,12 @@ core, and a test there refuses a name with no file behind it.
 | `store_corpus.py` | The harvest store as a corpus: read-only, labels, readings, tiers. **The one core module that imports `numera_validator`** (ADR-1600), so a corpus-file run never does |
 | `objections.py` | What objecting reviewers wrote, for the Trust cell and the terminal's list. **Presentation**: reviewers' words never reach the agent; imports `numera_validator` only when a store is loaded (ADR-1600, ADR-1630) |
 | `trust_marks.py` | A tier as stars, `sim` and `⚠`, their legend, and the tier in words for an opened entry. **Presentation**: the model is told a tier in words and never shown a star (ADR-1630, ADR-1850) |
+| `pills.py` | One citation as a numbered pill with its stars, and its styles: drawn the same by the page and by the door's demo. **Presentation** (ADR-1850, ADR-2250) |
 | `references.py` | A harvested paper's reference in Chicago author-date, from its CSL-JSON, by citeproc-py; first author and year for the evidence list, from the record or BioNumbers' reference string. **Presentation**: the model names no paper and is never handed the authors (ADR-1640, ADR-1850) |
 | `enrol.py` | The two commands that open and close an account: `numera-enrol` mints a capped key and inserts the row, withdrawing the key if the row cannot be written (ADR-0900); `numera-withdraw` disables the row and revokes the key, in that order, so a partial failure leaves a refused account rather than a live one (ADR-1150). A harness module |
 | `pending.py` | The daily check (`numera-pending`): who is **still** stuck at the door, read out of the trail. Resolution is derived from `user_email` and `signin.refused` rather than tracked, so no state is added. **Silent when nobody is stuck** — the contract a cron line rests on. A harness module |
 | `first_use.py` | The hourly check (`numera-first-use`): who was **just seen for the first time**, signing in or asking, read out of the trail with no state kept. Holds a **read-only database URL, never the Neon API key**, and sets its own transaction read-only. **Silent when nobody is new.** The window is computed by the workflow from the previous successful run; that workflow lives in the private DukeOfErl/numera-ops, and nothing here schedules the module (ADR-2050). A harness module (ADR-1250, ADR-1260, ADR-1290) |
-| `door_demo.py` | The sign-in door's demo: real answers from `door_demo.json`, shortened with every edit recorded, typed and streamed in an iframe. **Presentation**; committed under ADR-1200, real by ADR-1210, shortened by ADR-1220. Its one chart is drawn by `bin/door-demo-chart`, not by the app (ADR-1230); citations are grey superscripts (ADR-1240) |
+| `door_demo.py` | The sign-in door's demo: real answers from `door_demo.json`, shortened with every edit recorded, typed and streamed in an iframe. **Presentation**; committed under ADR-1200, real by ADR-1210, shortened by ADR-1220. Its one chart is drawn by `bin/door-demo-chart`, not by the app (ADR-1230); citations are the app's numbered pills, starred where the entry is curated (ADR-2250) |
 | `neon.py` | Neon's control plane: a branch's *name* to its connection URL, so no database url is kept on disk |
 
 **`ask` wraps `_ask`, and the wrapper is where the records are written.** The

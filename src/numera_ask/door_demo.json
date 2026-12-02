@@ -1,6 +1,7 @@
 [
   {
     "id": "ribosomes-ecoli-vs-yeast",
+    "curated": ["100267", "114951"],
     "steps": [
       {
         "type": "What is the number of ribosomes in an e.coli cell?"
@@ -21,6 +22,7 @@
   },
   {
     "id": "yeast-vs-ecoli-volume",
+    "curated": ["100427", "100004", "100430", "103704"],
     "steps": [
       {
         "type": "Is a budding yeast cell bigger than an E. coli cell, and by how much?"
@@ -35,6 +37,7 @@
   },
   {
     "id": "mouse-cell-sizes",
+    "curated": ["104861", "111773", "108979"],
     "steps": [
       {
         "type": "How do cell sizes vary across mouse cell types? "
