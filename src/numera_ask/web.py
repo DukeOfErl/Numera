@@ -2198,9 +2198,9 @@ def draw_footer(admission: Admission, *, harvested: bool = False) -> None:
 #: question is.
 EXAMPLE_KEY = "numera_ask.example"
 
-#: The first view's examples: questions the store answers, one curated and two harvested.
+#: The first view's examples: questions the store answers.
 EXAMPLES = (
-    "Diameter of the cytokinetic ring in fission yeast",
+    "Diameter of the cytokinetic actin ring in fission yeast",
     "F-actin concentration in lamellipodia",
     "How many ribosomes does an E. coli cell have?",
 )

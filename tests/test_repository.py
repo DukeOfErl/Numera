@@ -293,6 +293,150 @@ def test_a_binomial_followed_by_an_authority_is_still_abbreviated():
     assert _abbreviated_binomials("Peanut Arachis hypogaea L.") == {"a. hypogaea"}
 
 
+def _organisms(*names):
+    """A repository holding one entry per organism, in the order given."""
+    entry = next(iter(load(FIXTURE)))
+    return CorpusRepository(
+        tuple(
+            dataclasses.replace(entry, entry_id=i, organism=name) for i, name in enumerate(names, 1)
+        )
+    )
+
+
+SPECIES = (
+    "Fission yeast Schizosaccharomyces pombe",
+    "Schizosaccharomyces pombe",
+    "Budding yeast Saccharomyces cerevisiae",
+    "Saccharomyces cerevisiae",
+    "African clawed frog Xenopus laevis",
+    "Xenopus laevis",
+)
+
+
+@pytest.mark.parametrize(
+    ("term", "expected"),
+    [
+        ("fission yeast", {"Fission yeast Schizosaccharomyces pombe", "Schizosaccharomyces pombe"}),
+        (
+            "Fission  Yeast",
+            {"Fission yeast Schizosaccharomyces pombe", "Schizosaccharomyces pombe"},
+        ),
+        ("frog", {"African clawed frog Xenopus laevis", "Xenopus laevis"}),
+        ("yeast", set(SPECIES[:4])),
+        # The binomial reached both already, and still reaches no more.
+        ("Schizosaccharomyces pombe", set(SPECIES[:2])),
+        ("pombe", set(SPECIES[:2])),
+        ("S. pombe", set(SPECIES[:2])),
+    ],
+)
+def test_a_common_name_reaches_the_species_stored_without_it(term, expected):
+    """A curated entry is "Fission yeast Schizosaccharomyces pombe" and a harvested one only
+    "Schizosaccharomyces pombe": the common name found the first alone, and 25 entries read as
+    uncovered (ADR-2200)."""
+    assert _organisms(*SPECIES).resolve_organism(term) == expected
+
+
+@pytest.mark.parametrize(
+    ("stored", "term"),
+    [
+        # Another thing named after the species, as the corpus stores one.
+        ("Micromonas pusilla virus MPv", "alga"),
+        ("Micromonas pusillae", "alga"),
+        # A bare species of another genus, and the common name by itself.
+        ("Micromonas commoda", "alga"),
+        ("Arabidopsis thaliana", "alga"),
+        # The common name of another species.
+        ("Micromonas pusilla", "diatom"),
+    ],
+)
+def test_a_common_name_reaches_no_other_organism(stored, term):
+    names = ("Alga Micromonas pusilla", "Diatom Thalassiosira pseudonana", stored)
+    assert stored not in _organisms(*names).resolve_organism(term)
+
+
+LABORATORY = (
+    ("Human Homo sapiens", "human", "Homo sapiens", "H. sapiens"),
+    ("Mouse Mus musculus", "mouse", "Mus musculus", "M. musculus"),
+    ("Chicken Gallus gallus", "chicken", "Gallus gallus", "G. gallus"),
+    ("Rat Rattus norvegicus", "rat", "Rattus norvegicus", "R. norvegicus"),
+)
+
+
+@pytest.mark.parametrize(("long", "common", "binomial", "short"), LABORATORY)
+@pytest.mark.parametrize("stored", [0, 1])
+def test_a_laboratory_species_is_reached_under_its_common_name_alone(
+    long, common, binomial, short, stored
+):
+    """A paper that says "human" means Homo sapiens, and either search term has to say so."""
+    bare = common.capitalize() if stored else common
+    repo = _organisms(long, bare)
+    for term in (binomial, binomial.upper(), short, short.replace(".", "")):
+        assert bare in repo.resolve_organism(term), term
+    assert _organisms(bare).resolve_organism(binomial) == {bare}, "and with nothing else stored"
+
+
+@pytest.mark.parametrize(
+    "term", ["Homo sapiens", "Mus musculus", "Xenopus laevis", "Candida albicans"]
+)
+def test_the_list_reaches_only_its_own_species(term):
+    names = ("yeast", "Yeast Candida albicans", "Mouse Mus musculus", "mouse", "human", "frog")
+    reached = _organisms(*names).resolve_organism(term)
+    assert "yeast" not in reached and "frog" not in reached
+    assert ("human" in reached) == (term == "Homo sapiens")
+    assert ("mouse" in reached) == (term == "Mus musculus")
+
+
+def test_a_strain_of_a_laboratory_species_does_not_reach_the_bare_common_name():
+    names = ("Mouse Mus musculus C57BL", "mouse")
+    assert _organisms(*names).resolve_organism("C57BL") == {names[0]}
+
+
+def test_the_laboratory_species_are_in_the_readable_index():
+    assert _organisms("human").aliases()["homo sapiens"] == {"human"}
+    assert "mus musculus" not in _organisms("human").aliases(), "only what is stored"
+
+
+def test_a_virus_named_after_a_species_is_not_reached_by_its_common_name():
+    """Beside the bare species, so it is the rule and not an absence that keeps it out."""
+    names = ("Alga Micromonas pusilla", "Micromonas pusilla", "Micromonas pusilla virus MPv")
+    assert _organisms(*names).resolve_organism("alga") == set(names[:2])
+
+
+def test_a_species_never_stored_bare_is_not_in_the_index():
+    assert "alga" not in _organisms("Alga Micromonas pusilla").aliases()
+
+
+def test_a_species_stored_bare_in_two_cases_is_reached_in_both():
+    names = ("Rhesus macaque Macaca mulatta", "Macaca mulatta", "macaca mulatta")
+    assert _organisms(*names).resolve_organism("rhesus macaque") == set(names)
+
+
+def test_a_species_stored_only_bare_has_no_common_name():
+    assert _organisms("Schizosaccharomyces pombe").resolve_organism("fission yeast") == frozenset()
+
+
+def test_the_common_names_are_in_the_readable_index():
+    index = _organisms(*SPECIES).aliases()
+    assert index["fission yeast"] == {"Schizosaccharomyces pombe"}
+    assert "" not in index, "a bare species is not its own common name"
+    assert index["s. pombe"] == set(SPECIES[:2])
+
+
+def test_a_common_name_search_returns_the_entries_of_the_bare_species():
+    repo = _organisms(*SPECIES)
+    assert repo.search(organism="fission yeast").total_matched == 2
+
+
+def test_a_strain_suffix_is_not_taken_for_the_common_name():
+    """The part before the binomial is the name; what follows it is a strain."""
+    repo = _organisms("Bacteria Escherichia coli K12", "Escherichia coli")
+    assert repo.resolve_organism("K12") == {"Bacteria Escherichia coli K12"}
+    assert repo.resolve_organism("bacteria") == {
+        "Bacteria Escherichia coli K12",
+        "Escherichia coli",
+    }
+
+
 def test_trace_records_are_emitted_without_explicit_configuration():
     import logging
 
