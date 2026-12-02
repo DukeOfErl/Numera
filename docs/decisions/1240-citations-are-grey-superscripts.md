@@ -1,6 +1,6 @@
 # ADR-1240: Citations are shown as grey superscripts, and the door says where the rest is
 
-- **Status:** accepted
+- **Status:** accepted; superseded on the door by ADR-2250, and in the app by ADR-1850 (numbered pills)
 - **Date:** 2026-10-04
 - **Pull request:** _pending — `feat/door-demo-mouse-cells`_
 

@@ -12,6 +12,10 @@ any release; `1.0.0` when it stabilizes.
 
 ### Added
 
+- **The sign-in door's demo draws citations as the app does** (ADR-2250): numbered pills, with
+  ★★★★★ where the entry is in the curated tier and no stars where it is in none. The questions and
+  answers are unchanged.
+
 - **The curated tier covers *E. coli* ribosome counts and *E. coli* and mouse cell sizes**
   (ADR-2150): 438 entries, from 423. The store had none of them, though the app's own examples ask
   for them. Seven entries that pass every other rule are left out by id, because their own text does

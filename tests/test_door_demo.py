@@ -8,11 +8,13 @@ itself is the browser's; it is looked at, not asserted.
 from __future__ import annotations
 
 import json
+import os
 import re
 
 import pytest
 
-from numera_ask import door_demo
+from numera_ask import door_demo, pills, web
+from numera_ask.citations import citations
 from numera_ask.door_demo import Erase, Pause, Scenario, Type
 
 
@@ -141,7 +143,7 @@ def test_rendering_draws_headings_lists_and_emphasis():
     assert "<h3>Heading</h3>" in html
     assert "<strong>Bold</strong>" in html
     assert "<em>italic</em>" in html
-    assert '<ul><li>one</li><li>two <sup class="cite">101794</sup></li></ul>' in html
+    assert "<ul><li>one</li><li>two " + _pill(1, 101794) + "</li></ul>" in html
 
 
 def test_rendering_joins_a_paragraph_s_lines_and_separates_paragraphs():
@@ -233,7 +235,7 @@ def test_a_notice_follows_the_answer_in_its_own_colour():
     page = door_demo.page((example,))
     (drawn,) = _examples_in(page)
     assert drawn["answer"] == (
-        '<p>an answer <sup class="cite">100001</sup></p>'
+        f"<p>an answer {_pill(1, 100001)}</p>"
         f'<p class="footnote">{door_demo.CITATIONS_NOTE}</p>'
         '<p class="notice">*Charts are &lt;coming&gt;</p>'
     ), "after the answer, escaped, its asterisk kept as written"
@@ -254,26 +256,99 @@ def _examples_in(page: str) -> list[dict]:
     return json.loads(body)
 
 
+def _pill(number: int, entry_id: int, stars: str = "") -> str:
+    """The app's own pill, written out: what `answer_markdown` draws for one citation."""
+    drawn = f' <span class="sn-stars">{stars}</span>' if stars else ""
+    return f'<span class="sn-pill" title="BNID {entry_id}"><b>{number}</b>{drawn}</span>'
+
+
 @pytest.mark.parametrize(
     "markdown, drawn",
     [
-        ("a [[100427]] b", 'a <sup class="cite">100427</sup> b'),
-        # A run of identifiers is one superscript, comma-separated, whatever the
-        # model put between them: spaces, or a comma and a space.
+        ("a [[100427]] b", f"a {_pill(1, 100427)} b"),
+        # What the model put between two stays between their pills, as in the app.
         (
             "v [[100427]] [[100430]] [[103704]] and",
-            'v <sup class="cite">100427, 100430, 103704</sup> and',
+            f"v {_pill(1, 100427)} {_pill(2, 100430)} {_pill(3, 103704)} and",
         ),
-        ("v [[101794]], [[101788]].", 'v <sup class="cite">101794, 101788</sup>.'),
-        # Words between them make two runs, not one.
+        ("v [[101794]], [[101788]].", f"v {_pill(1, 101794)}, {_pill(2, 101788)}."),
+        # Words between them stay between them, and an entry cited again keeps its number.
         (
-            "from [[100427]] and [[100004]],",
-            'from <sup class="cite">100427</sup> and <sup class="cite">100004</sup>,',
+            "from [[100427]] and [[100004]], then [[100427]]",
+            f"from {_pill(1, 100427)} and {_pill(2, 100004)}, then {_pill(1, 100427)}",
         ),
     ],
 )
-def test_citations_are_set_apart_as_superscripts(markdown, drawn):
+def test_citations_are_the_app_s_numbered_pills(markdown, drawn):
     assert door_demo.render(markdown) == f"<p>{drawn}</p>"
+
+
+def test_the_door_draws_the_pill_the_app_draws():
+    """Against the page's own function, so the two cannot come apart."""
+    text = "a [[100427]], [[100004]]"
+    drawn = door_demo.render(text, ("100427",))
+    assert drawn == f"<p>{web.answer_markdown(text, {'100427': '★★★★★'})}</p>"
+    assert pills.CSS in door_demo.page() and pills.CSS in web.PAGE_CSS
+
+
+def test_only_a_curated_entry_has_stars():
+    """An entry in no tier draws none, as the app draws one with no tier (ADR-2250)."""
+    drawn = door_demo.render("a [[100427]] b [[100004]]", ("100004",))
+    assert drawn == f"<p>a {_pill(1, 100427)} b {_pill(2, 100004, '★★★★★')}</p>"
+
+
+def test_the_page_stars_each_example_s_curated_entries():
+    for scenario, drawn in zip(door_demo.scenarios(), _examples_in(door_demo.page()), strict=True):
+        starred = re.findall(
+            r'title="BNID (\d+)"><b>\d+</b> <span class="sn-stars">★★★★★<', drawn["answer"]
+        )
+        assert set(starred) == set(scenario.curated), scenario.id
+
+
+def test_a_citation_inside_a_chart_takes_no_number():
+    drawn = door_demo.render("```\nrow [[100427]]\n```\n\na [[100004]]")
+    assert _pill(1, 100004) in drawn
+
+
+def test_no_example_draws_a_simulated_mark():
+    for drawn in _examples_in(door_demo.page()):
+        assert "sn-sim" not in drawn["answer"] and "☆" not in drawn["answer"]
+
+
+def test_numbers_start_again_with_each_example_and_count_what_it_draws():
+    for scenario, drawn in zip(door_demo.scenarios(), _examples_in(door_demo.page()), strict=True):
+        numbers = [
+            int(n) for n in re.findall(r'class="sn-pill"[^>]*><b>(\d+)</b>', drawn["answer"])
+        ]
+        assert list(dict.fromkeys(numbers)) == list(range(1, max(numbers) + 1)), scenario.id
+
+
+def test_every_curated_entry_is_one_the_answer_cites():
+    for scenario in door_demo.scenarios():
+        assert scenario.curated, scenario.id
+        assert set(scenario.curated) <= {str(i) for i in citations(scenario.answer)}, scenario.id
+
+
+def test_a_pill_is_hidden_until_the_stream_reaches_it():
+    """It has a border, so an unstreamed one is an empty box in the middle of a sentence."""
+    page = door_demo.page()
+    assert '"h3, p, li, pre, .sn-pill"' in page
+    assert 'if (pill) pill.classList.remove("pending");' in page
+
+
+@pytest.mark.corpus
+def test_the_curated_entries_are_exactly_those_the_tier_admits():
+    """The stars say "curated", so the list is held to the rule that decides it."""
+    configured = os.environ.get("NUMERA_CORPUS")
+    if not configured:
+        pytest.skip("set NUMERA_CORPUS to a real corpus")
+    from numera_validator import curated
+
+    raws = {str(raw["entry_id"]): raw for raw in curated.read_corpus(configured)}
+    for scenario in door_demo.scenarios():
+        for entry_id in {str(i) for i in citations(scenario.answer)}:
+            admitted = curated.refusal(raws[entry_id]) is None
+            assert admitted == (entry_id in scenario.curated), (scenario.id, entry_id)
 
 
 def test_a_citation_inside_a_chart_is_left_as_written():

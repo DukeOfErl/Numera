@@ -25,6 +25,9 @@ import re
 from dataclasses import dataclass
 from importlib import resources
 
+from . import pills, trust_marks
+from .citations import citations
+
 #: The frame's height in CSS pixels. Fixed rather than Streamlit's `"content"`,
 #: because the content grows as the answer streams and a frame that grew with it
 #: would push the privacy note down the page on every example. 440 fits both
@@ -73,6 +76,10 @@ class Scenario:
     #: What the door shows that the run did not: every cut and every reworded
     #: sentence, with any recomputed figure and how it was recomputed (ADR-1220).
     edits: str
+    #: The entries the answer cites that are in the curated tier, as identifiers: the only tier any
+    #: of them has, so the only stars drawn (ADR-2250). The rest are in no tier and draw none, as
+    #: the app draws an entry with no tier. `pytest -m corpus` holds the list to the tier's rule.
+    curated: tuple[str, ...] = ()
     #: Said after the answer, in red: something about the example a visitor must
     #: not miss, such as a chart standing in for a feature the app does not have.
     #: Plain text, escaped; the answer's markdown cannot carry a colour.
@@ -96,7 +103,14 @@ def scenarios() -> tuple[Scenario, ...]:
     """The examples, in the order the door plays them."""
     raw = json.loads(resources.files(__package__).joinpath("door_demo.json").read_text("utf-8"))
     return tuple(
-        Scenario(**{**item, "steps": tuple(_step(step) for step in item["steps"])}) for item in raw
+        Scenario(
+            **{
+                **item,
+                "steps": tuple(_step(step) for step in item["steps"]),
+                "curated": tuple(item.get("curated", ())),
+            }
+        )
+        for item in raw
     )
 
 
@@ -143,10 +157,8 @@ def typed(steps: tuple[Step, ...]) -> str:
 # rather than raw asterisks on the door.
 
 _BOLD = re.compile(r"\*\*(.+?)\*\*")
-#: A run of citations -- one or more `[[nnnnnn]]`, separated by spaces or a comma.
-#: Drawn as one grey superscript, comma-separated, so the prose reads through them
-#: and they stay legible for looking up (Yoav's choice, 2026-10-04, ADR-1240).
-_CITATION_RUN = re.compile(r"\[\[\d+\]\](?:,?\s*\[\[\d+\]\])*")
+#: One citation, drawn as the app's own pill with what stands between two left there (ADR-2250).
+_CITATION = re.compile(r"\[\[(\d+)\]\]")
 _ITALIC = re.compile(r"(?<![\*\w])\*(?!\s)(.+?)(?<!\s)\*(?![\*\w])")
 
 # `[ \t]`, never `\s`, at the start of a line: `\s` crosses the newline of a blank
@@ -171,18 +183,28 @@ _UNSUPPORTED = (
 )
 
 
-def _inline(text: str) -> str:
-    """Escaped first, emphasis second -- so nothing in the text can become markup."""
+def _inline(text: str, drawn: dict[str, str]) -> str:
+    """Escaped first, emphasis second -- so nothing in the text can become markup.
+
+    `drawn` maps each identifier to its pill."""
     escaped = html.escape(text)
     emphasised = _ITALIC.sub(r"<em>\1</em>", _BOLD.sub(r"<strong>\1</strong>", escaped))
-    return _CITATION_RUN.sub(_superscript, emphasised)
+    return _CITATION.sub(lambda cited: drawn[cited.group(1)], emphasised)
 
 
-def _superscript(run: re.Match) -> str:
-    return f'<sup class="cite">{", ".join(re.findall(r"\d+", run.group()))}</sup>'
+def _drawn_pills(markdown: str, curated: tuple[str, ...]) -> dict[str, str]:
+    """Each cited identifier's pill, numbered from 1 in the order the answer meets it.
+
+    Outside fenced blocks, which are left as written; an entry cited twice keeps its number.
+    """
+    cited = dict.fromkeys(str(i) for i in citations(_FENCE.sub("", markdown)))
+    return {
+        i: pills.pill(number, i, trust_marks.FULL * 5 if i in curated else "")
+        for number, i in enumerate(cited, 1)
+    }
 
 
-#: Under every example: the door shows identifiers only, and the visitor is told
+#: Under every example: the door shows numbered citations only, and the visitor is told
 #: where the rest is.
 CITATIONS_NOTE = "*The app itself provides full citations"
 
@@ -195,15 +217,16 @@ def unsupported(markdown: str) -> list[str]:
         found.append("an unclosed code block")
     for line in outside.split("\n"):
         body = line[2:] if line.startswith("- ") else line.lstrip("#").strip()
-        if "*" in _inline(body):
+        if "*" in _inline(body, _drawn_pills(body, ())):
             found.append("an unmatched asterisk")
             break
     return found
 
 
-def render(markdown: str) -> str:
+def render(markdown: str, curated: tuple[str, ...] = ()) -> str:
     """HTML for the subset: `##`/`###` headings, `- ` lists, bold, italic, paragraphs,
-    and fenced blocks, which are kept verbatim."""
+    and fenced blocks, which are kept verbatim. Citations become pills, starred where `curated`."""
+    drawn = _drawn_pills(markdown, curated)
     blocks: list[str] = []
     paragraph: list[str] = []
     items: list[str] = []
@@ -237,13 +260,13 @@ def render(markdown: str) -> str:
         elif stripped.startswith(("## ", "### ")):
             close_paragraph()
             close_list()
-            blocks.append(f"<h3>{_inline(stripped.lstrip('#').strip())}</h3>")
+            blocks.append(f"<h3>{_inline(stripped.lstrip('#').strip(), drawn)}</h3>")
         elif line.startswith("- "):
             close_paragraph()
-            items.append(_inline(line[2:].strip()))
+            items.append(_inline(line[2:].strip(), drawn))
         else:
             close_list()
-            paragraph.append(_inline(stripped))
+            paragraph.append(_inline(stripped, drawn))
     close_paragraph()
     close_list()
     return "".join(blocks)
@@ -259,7 +282,7 @@ def page(examples: tuple[Scenario, ...] | None = None) -> str:
         {
             "asked": s.shown or s.asked,
             "keys": keystrokes(s.steps),
-            "answer": render(s.answer)
+            "answer": render(s.answer, s.curated)
             + f'<p class="footnote">{html.escape(CITATIONS_NOTE)}</p>'
             + (f'<p class="notice">{html.escape(s.notice)}</p>' if s.notice else ""),
         }
@@ -268,7 +291,7 @@ def page(examples: tuple[Scenario, ...] | None = None) -> str:
     # `<` as an escape, not a character: an answer holding `</script>` would
     # otherwise end the data block and run the rest as markup. The JSON is equal.
     data = json.dumps(payload, ensure_ascii=False).replace("<", "\\u003c")
-    return _PAGE.replace("__DATA__", data)
+    return _PAGE.replace("__PILLS__", pills.CSS).replace("__DATA__", data)
 
 
 _PAGE = """<!doctype html>
@@ -309,7 +332,7 @@ body { display: flex; flex-direction: column; gap: 6px; }
 .body .pending { display: none; }
 .body .notice { color: var(--warn); }
 .body .footnote { color: var(--muted); }
-.body .cite { color: var(--muted); font-size: 0.72em; line-height: 0; }
+__PILLS__
 .body pre { margin: 0 0 8px; padding: 8px 10px; overflow-x: auto; border-radius: 8px;
   background: var(--panel); font: 12.5px/1.35 ui-monospace, "SFMono-Regular", Menlo,
   Consolas, "DejaVu Sans Mono", monospace; }
@@ -432,10 +455,14 @@ async function stream(example) {
   while (walker.nextNode()) nodes.push(walker.currentNode);
   const full = nodes.map((node) => node.nodeValue);
   nodes.forEach((node) => (node.nodeValue = ""));
-  body.querySelectorAll("h3, p, li, pre").forEach((block) => block.classList.add("pending"));
+  // A pill too: it is revealed as its text arrives, not shown as an empty box before it.
+  body.querySelectorAll("h3, p, li, pre, .sn-pill").forEach(
+    (block) => block.classList.add("pending"));
   for (let n = 0; n < nodes.length; n++) {
     const block = nodes[n].parentElement.closest("h3, p, li, pre");
     if (block) block.classList.remove("pending");
+    const pill = nodes[n].parentElement.closest(".sn-pill");
+    if (pill) pill.classList.remove("pending");
     const words = full[n].match(/\\S+\\s*|\\s+/g) || [];
     for (let w = 0; w < words.length; w += 2) {
       nodes[n].nodeValue += words.slice(w, w + 2).join("");
