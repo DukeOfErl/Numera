@@ -218,8 +218,9 @@ The ask app reads the same store when `NUMERA_STORE` points at it (a SQLite file
 - **Load** writes a run's results into the store. **Upgrade-store** adds columns a store loaded by an
   older version lacks (for example each paper's bibliographic record, ADR-1750).
 - **Curate** loads BioNumbers' own entries as the top trust tier, beside the harvested ones. It keeps
-  the yeast and cytoskeleton entries that are measured and referenced and that nothing in the record
-  marks doubtful: no fused or one-sided range, a readable unit, no "rule of thumb" (ADR-1510).
+  the yeast and cytoskeleton entries, and *E. coli* and mouse cell sizes and ribosome counts, that
+  are measured and referenced and that nothing in the record marks doubtful: no fused or one-sided
+  range, a readable unit, no "rule of thumb" (ADR-1510, ADR-2150).
 - **The review page** shows one claim at a time, in two steps. First the question, the citation
   and **two texts** from the paper side by side, each as the paper wrote it with nothing in it
   emphasised; when a text is a table cell, the whole table is drawn beneath the two texts with its

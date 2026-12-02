@@ -13,7 +13,7 @@ demo's slice and none of these applies: no value and no two-sided range; no meas
 a method that reads as a calculation, estimate or model; no PubMed reference; bounds the corpus reports may belong to two
 quantities; bounds more than a millionfold apart; a one-sided bound; no unit; a unit holding a
 character the export garbled; prose that calls the value uncertain, disputed or a rule of thumb; or
-a place on the list of entries read in full and found not to be a measurement of what they name.
+a place on the list of entries read in full and not shown to be a measurement of what they name.
 An entry the source gives as approximate SHALL be admitted and SHALL say so.
 
 The slice SHALL be: yeast by organism; the cytoskeleton by property or keyword; and, for
@@ -42,7 +42,11 @@ The refusal SHALL hold for every caller that admits entries, not only the comman
 - **WHEN** an *E. coli* entry gives the width of the cell envelope
 - **THEN** the entry is not curated
 
-#### Scenario: An entry read and found wrong
+#### Scenario: Something inside a cell
+- **WHEN** a mouse entry gives the diameter of mitochondria in a kind of cell
+- **THEN** the entry is not curated
+
+#### Scenario: An entry read and left out
 - **WHEN** an entry on the list of entries read in full passes every other rule
 - **THEN** the entry is not curated, whichever caller admits it
 

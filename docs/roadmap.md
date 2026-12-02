@@ -15,7 +15,7 @@ whose answers can be traced afterwards.
 ## Where things stand (2026-11-26)
 
 - **The app answers first from the harvest store**: values extracted from
-  open-access papers (452 from 48 papers, five domains), with 443 curated
+  open-access papers (452 from 48 papers, five domains), with 438 curated
   BioNumbers entries beside them as the top trust tier (`add-ask-over-store`,
   ADR-1600). A corpus file of the full BioNumbers export still works, and is what
   an outside reader runs, since the store is not distributed.
@@ -327,7 +327,7 @@ figures that mean something else.
 what it reports would be wrong in three ways:
 
 - **The question set expects BNIDs from the full corpus.** Most are not among the
-  store's 443 curated entries and none is a harvested value, so a score would
+  store's 438 curated entries and none is a harvested value, so a score would
   measure what the store lacks, not how the agent answers.
 - **The corpus fingerprint is a digest of the file**, and the store's file changes
   with every review decision. Every run would count as a different corpus, and

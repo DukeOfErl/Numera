@@ -99,20 +99,56 @@ ECOLI = {"organism": "Bacteria Escherichia coli"}
 MOUSE = {"organism": "Mouse Mus musculus"}
 
 
+def _sizes(organism, unit, *properties):
+    return [organism | {"property": text, "units": unit} for text in properties]
+
+
 @pytest.mark.parametrize(
     "changes",
     [
-        # Each is an entry of the corpus, in its own words and unit (ADR-2150).
-        ECOLI | {"property": "Number of ribosomes in cell"},
+        # Worded as the corpus words them (ADR-2150), so that each alternative of the patterns is
+        # the only thing letting some case in.
+        ECOLI | {"property": "Number of ribosomes 4 hours into cell growth"},
+        ECOLI | {"property": "Number of ribosomes in stationary phase", "units": "Copies/cell"},
         ECOLI | {"property": "No. of ribosomes per E. coli TG1 at OD550=3.3 on LB broth"},
-        ECOLI | {"property": "Cell total volume", "units": "μm^3"},
-        ECOLI | {"property": "Cell volume at μ=0.11h^-1", "units": "fL"},
-        ECOLI | {"property": "Cell width when grown on complex medium", "units": "μm"},
-        ECOLI | {"property": "Cell radius", "units": "nm"},
-        MOUSE | {"property": "Volume of mature erythrocyte", "units": "μm^3"},
-        MOUSE | {"property": "Volume of reticulocyte", "units": "μm^3"},
-        MOUSE | {"property": "Oocyte volume", "units": "pL"},
-        MOUSE | {"property": "Diameter of MEFs (mouse embryonic fibroblasts)", "units": "μm"},
+        *_sizes(
+            ECOLI,
+            "μm^3",
+            "Cell volume",
+            "Cell total volume",
+            "Cell volume in exponential culture",
+            "Cell volume at μ=0.11h^-1",
+            "Mean cell volume of E. coli ML30G in minimal medium",
+            "Average cell volume",
+            "Single cell volume when grown on complex medium",
+            "Volume of cells, stationary phase",
+            "Volume of cells (stationary phase)",
+            "Cell volume; stationary phase",
+        ),
+        *_sizes(ECOLI, "um^3", "Cell volume"),
+        *_sizes(ECOLI, "fL", "Cell volume"),
+        *_sizes(ECOLI, "nm", "Cell radius"),
+        *_sizes(
+            ECOLI,
+            "μm",
+            "Cell length when grown on complex medium",
+            "Cell diameter",
+            "Width of cells with generation times of 22 and 72 minutes",
+        ),
+        *_sizes(
+            MOUSE,
+            "μm",
+            "Size of mouse embryonic stem cell",
+            "Diameter of NIH/3T3 embryonic fibroblast cell",
+            "Diameter of J774A .1 blood cell",
+        ),
+        *_sizes(MOUSE, "pL", "Oocyte volume", "Volume of NIH 3T3 fibroblasts not expressing ras"),
+        *_sizes(
+            MOUSE,
+            "μm^3",
+            "Volume of reticulocyte",
+            "Mean volume of freshly isolated T cells from spleen and lymph nodes",
+        ),
     ],
 )
 def test_an_e_coli_or_mouse_cell_size_or_ribosome_count_is_in_the_slice(changes):
@@ -122,22 +158,56 @@ def test_an_e_coli_or_mouse_cell_size_or_ribosome_count_is_in_the_slice(changes)
 @pytest.mark.parametrize(
     "changes",
     [
-        # One step outside each clause: the organism, the quantity, the unit, the thing measured.
+        # The organism.
         {"organism": "Human Homo sapiens", "property": "Cell volume", "units": "μm^3"},
         {"organism": "Canyon mouse Peronyscus", "property": "Cell volume", "units": "μm^3"},
+        # A count that is not of ribosomes, and a ribosome quantity that is not a count.
         ECOLI | {"property": "Number of RNA polymerases", "units": "Copies/cell"},
-        ECOLI | {"property": "Number of proteins in subunit of ribosome", "units": "Unitless"},
-        ECOLI | {"property": "Average ribosome number density", "units": "Ribosomes/μm^3"},
-        ECOLI | {"property": "OD-specific total cell volume", "units": "μl/ml/OD"},
-        ECOLI | {"property": "Size of 70s (intact) of ribosome", "units": "nm"},
-        ECOLI | {"property": "Width of cell envelope of E. coli B", "units": "nm"},
-        ECOLI | {"property": "Average change in cell size from the ancestor", "units": "μm^3"},
-        MOUSE | {"property": "Volume of Nucleus of liver cell", "units": "μm^3"},
-        MOUSE | {"property": "Average width of Purkinje cell dendritic tree", "units": "μm"},
-        MOUSE | {"property": "Width of the axon of a neuron", "units": "μm"},
-        MOUSE | {"property": "Length of whisker", "units": "μm"},
-        ECOLI | {"property": "Distance travelled by a cell in one run", "units": "μm"},
-        MOUSE | {"property": "Cycle length, by disappearance of cells", "units": "days"},
+        ECOLI | {"property": "Number of ribosome recycling factors", "units": "Copies/cell"},
+        ECOLI | {"property": "Number of mRNAs per ribosome", "units": "Copies/cell"},
+        ECOLI | {"property": "Fraction of the number of ribosomes", "units": "Copies/cell"},
+        ECOLI | {"property": "Number of ribosomes", "units": "Ribosomes/μm^3"},
+        # The unit.
+        *_sizes(ECOLI, "μl/ml/OD", "Cell volume"),
+        *_sizes(MOUSE, "days", "Cell length"),
+        # Molar, which differs from a length by case alone.
+        *_sizes(ECOLI, "μM", "Cell length"),
+        *_sizes(ECOLI, "nM", "Cell length"),
+        # Something in, on or about a cell, or no cell at all.
+        *_sizes(
+            ECOLI,
+            "nm",
+            "Size of 70s (intact) of ribosome",
+            "Width of cell envelope of E. coli B",
+            "Cell envelope width",
+            "Diameter of plasmid DNA foci in cells",
+        ),
+        *_sizes(
+            MOUSE,
+            "μm",
+            "Diameter of mitochondria in cardiomyocytes",
+            "Diameter of secretory granules in beta cells",
+            "Synapse diameter on neurons",
+            "Average width of planar Purkinje cell dendritic tree",
+            "Volume of mouse blastomere at two cell stage",
+            "Length of whisker",
+            "Length of cell cycle",
+        ),
+        *(
+            change
+            for preposition in "at between from in of on per with within".split()
+            for change in _sizes(MOUSE, "μm", f"Diameter of vesicles {preposition} cells")
+        ),
+        # A statistic or a difference, not a size.
+        *_sizes(
+            ECOLI,
+            "μm",
+            "Standard deviation of cell length",
+            "Average change in cell size from the ancestral state",
+            "Cell length increase",
+        ),
+        # A cell four words on is too far to be what was measured.
+        *_sizes(MOUSE, "μm", "Diameter of the very small round cell"),
     ],
 )
 def test_the_wider_slice_stops_at_the_cell_and_at_those_two_organisms(changes):
@@ -154,11 +224,11 @@ def test_the_wider_slice_stops_at_the_cell_and_at_those_two_organisms(changes):
     ],
 )
 def test_the_wider_slice_relaxes_no_other_rule(changes, reason):
-    raw = an_entry(**(ECOLI | {"property": "Number of ribosomes in cell"} | changes))
+    raw = an_entry(**(ECOLI | {"property": "Number of ribosomes in stationary phase"} | changes))
     assert curated.refusal(raw) is reason
 
 
-@pytest.mark.parametrize("entry_id", [108946, 114286])
+@pytest.mark.parametrize("entry_id", [108946, 114286, *range(109355, 109360)])
 def test_an_entry_read_and_found_wrong_is_left_out_whoever_loads_it(entry_id):
     raw = an_entry(entry_id=entry_id)
     assert curated.refusal(raw) is Refusal.NOT_WHAT_IT_NAMES

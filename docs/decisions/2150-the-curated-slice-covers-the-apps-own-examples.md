@@ -23,26 +23,32 @@ Options:
 
 ## Decision
 
-Option 2. The slice also holds, for *Escherichia coli* and *Mus musculus*, a ribosome count per
-cell and a cell's size. A size needs an extent word, a cell word, a length or volume **unit**, and
-no word naming a part of the cell or a change. The unit is the evidence beside the prose: it
-keeps out a cycle length in days and a specific volume in μl/ml/OD.
+Option 2. The slice also holds, for *Escherichia coli* and *Mus musculus*, a number of ribosomes
+per cell and a cell's size. Both are read from the **wording**: "number of ribosomes", and "cell
+volume" or "volume of <up to three words> cells", with only conditions after it. A first version
+asked for an extent word and a cell word anywhere and listed the cell's parts to keep out; code
+review showed that "diameter of mitochondria in cardiomyocytes" passed it, and a list of parts is
+never complete. Beside the wording, the unit must be one of length or volume, spelled with its case (`μM` is a
+concentration), or a count per cell.
 
-Every quality rule still applies. 22 entries newly passed the final patterns; all were read.
-Two are left out by id, in `READ_AND_LEFT_OUT`, each with its reason:
+Every quality rule still applies. Every entry that newly passed was read, and seven are left out by
+id, in `READ_AND_LEFT_OUT`, each with its reason:
 
 - `108946`, 27,000 ribosomes per *E. coli* cell, is extrapolated from *Spiroplasma melliferum*.
 - `114286`, the "diameter of MEFs", quotes a sentence giving the size of their nuclei.
+- `109355`–`109359`, *E. coli* cell volume at five growth rates, give as their method the
+  measurement of mRNA and protein. Whether the volume was measured could not be checked: the paper
+  is closed access (doi 10.1039/c3mb70119k). They may return if it shows that it was.
 
 By id, not by a word rule. "Assuming" would catch the first, and it also occurs in the comments of
-15 entries already curated; refusing those is a separate decision. Loading gives 443 entries: 20
+15 entries already curated; refusing those is a separate decision. Loading gives 438 entries: 15
 added, none lost.
 
 ## Trade-off accepted
 
 The ids are a list a person maintains, and a corpus re-export that renumbered entries would silently
-empty it; BNIDs are BioNumbers' own and have not moved. The patterns lean to refusal, the cheap
-direction (ADR-1510): a cell type they do not name is left out.
+empty it; BNIDs are BioNumbers' own and have not moved. The wording leans to refusal, the cheap
+direction (ADR-1510): a size worded any other way is left out.
 
 The recorded door answers still cite entries the store lacks, so asking one live gives a different
 answer: *E. coli* ribosomes from two entries (12,000 and 20,100 per cell), mouse sizes from five.

@@ -499,7 +499,7 @@ flowchart LR
     items[("review_item<br/>quote-verified")]
     review["review<br/><i>people, or models standing in<br/>for them, labelled simulated</i>"]
     corpus[("BioNumbers corpus<br/><i>external, never committed</i>")]
-    curate["curate<br/><i>ten signs of doubt,<br/>any one refuses</i>"]
+    curate["curate<br/><i>eleven reasons to refuse,<br/>any one refuses</i>"]
     curated[("curated_entry<br/>top of the trust order")]
     papers --> extract --> items --> review
     corpus --> curate --> curated

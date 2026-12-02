@@ -32,8 +32,8 @@ from numera_validator.records import Frozen
 #: Where an entry can be read by a person. The id is BioNumbers' BNID.
 ENTRY_URL = "https://bionumbers.hms.harvard.edu/bionumber.aspx?id={entry_id}"
 
-#: The demo's slice, as harvest's biology scope was read off it (2026-10-03): yeast by organism,
-#: the cytoskeleton by property or keyword.
+#: The slice's first part, as harvest's biology scope was read off it (2026-10-03): yeast by
+#: organism, the cytoskeleton by property or keyword.
 YEAST = re.compile(r"saccharomyces|yeast|pombe", re.I)
 CYTOSKELETON = re.compile(
     r"microtubul|tubulin|\bactin|kinesin|dynein|myosin|cytoskelet|filament|spindle|cofilin|"
@@ -45,17 +45,28 @@ CYTOSKELETON = re.compile(
 #: *E. coli* cell has, and how big *E. coli* and mouse cells are. The organism as the corpus spells
 #: it; a canyon mouse is another species.
 CELL_ORGANISM = re.compile(r"escherichia coli|mus musculus", re.I)
-RIBOSOME = re.compile(r"\bribosomes?\b", re.I)
+#: "of ribosomes", not merely a ribosome in the sentence: a count of a ribosome-binding factor is
+#: in copies per cell too.
+RIBOSOME_COUNT = re.compile(r"^(number|no\.) of ribosomes\b", re.I)
 RIBOSOME_UNITS = {"ribosomes/cell", "copies/cell"}
-EXTENT = re.compile(r"\b(volume|diameter|radius|width|length|size)\b", re.I)
-CELL = re.compile(r"\b(cells?|\w+cytes?|eggs?|\w*fibroblasts?|neurons?|soma|macrophages?)\b", re.I)
-#: A part of the cell, or a difference between sizes, is not the cell's size.
-NOT_THE_CELL = re.compile(
-    r"envelope|membrane|\bwall|periplasm|nucle|organelle|dendrit|axon|change", re.I
+_CELL = r"(cells?|\w+cytes?|fibroblasts?)"
+_EXTENT = r"(volume|diameter|radius|width|length|size)"
+_MEAN = r"^((mean|average|single) )?"
+#: Nothing but the end, punctuation or the conditions may follow, so a part of the cell, its cycle
+#: or a change in it is not read as the cell's own size.
+_CONDITIONS = r"(?=$|[,;]| \(| (at|from|in|not|of|when|with)\b)"
+#: A cell's size, said so that the cell is what was measured: "cell volume ..." or "volume of
+#: <up to three words> cells ...", with no preposition among the words, so the diameter of
+#: something *in* a cell is out. Whatever is worded otherwise is left out, the cheap direction.
+CELL_SIZE = re.compile(
+    rf"{_MEAN}({_CELL} (total )?{_EXTENT}"
+    rf"|{_EXTENT} of ((?!(at|between|from|in|of|on|per|with|within)\b)[\w/.]+ ){{0,3}}{_CELL})"
+    rf"{_CONDITIONS}",
+    re.I,
 )
-#: The unit is the evidence that a "size" is an extent: a cycle length is in days, a specific
-#: volume in μl/ml/OD.
-EXTENT_UNITS = {"nm", "μm", "µm", "um", "μm^3", "µm^3", "um^3", "fl", "pl"}
+#: The unit is evidence beside the prose that a "size" is an extent: a specific volume is in
+#: μl/ml/OD. As the corpus spells them, case and all: μM is a concentration and μm a length.
+EXTENT_UNITS = {"nm", "μm", "μm^3", "um^3", "fL", "pL"}
 
 #: A method that reads as a calculation, an estimate or a model rather than a measurement.
 CALCULATED = re.compile(
@@ -64,19 +75,23 @@ CALCULATED = re.compile(
 
 #: Words in an entry's own prose that say its curator, or its source, was unsure of the value.
 #: Narrow on purpose: "crude" and "probably" read as doubt and mostly were not ("crude extract"),
-#: so they are not here; what is here fired on 2 of the 492 entries in the slice, both right.
+#: so they are not here; what is here fired on 2 of the 492 measured entries of the slice's first
+#: part, both right.
 DOUBT = re.compile(
     r"rule of thumb|\buncertain|\bunclear|not clear|questionabl|rough estimate|"
     r"order of magnitude|ballpark|\bguess|speculat|disput|controvers|inconsisten|discrepan",
     re.I,
 )
 
-#: Entries read in full and left out, because the record's own text shows the value is not a
-#: measurement of what the property names, and nothing in its fields says so (ADR-2150). By id
+#: Entries read in full and left out, because the record's own text does not show the value to be
+#: a measurement of what the property names, and no field of it says so (ADR-2150). By id
 #: rather than by a word rule: the words are ordinary ones that other entries use soundly.
 READ_AND_LEFT_OUT = {
     108946: "extrapolated to E. coli from the ribosome density of Spiroplasma melliferum",
     114286: "filed as the diameter of MEFs; the sentence it quotes gives the size of their nuclei",
+    # E. coli cell volume at five growth rates. The method given is the measurement of mRNA and
+    # protein; nothing says the volume was measured, and the paper could not be read (2026-12-02).
+    **dict.fromkeys(range(109355, 109360), "its method measures mRNA and protein, not the volume"),
 }
 
 #: The span beyond which two bounds cannot be one measurement; the ask package's threshold.
@@ -102,7 +117,7 @@ class Refusal(StrEnum):
     NO_UNIT = "no unit"
     GARBLED_UNIT = "a unit with a character the export garbled"
     DOUBT = "its own prose says the value is unsure, or a rule of thumb"
-    NOT_WHAT_IT_NAMES = "read in full: not a measurement of what it names"
+    NOT_WHAT_IT_NAMES = "read in full: not shown to measure what it names"
 
 
 class CuratedEntry(Frozen):
@@ -151,15 +166,10 @@ def _in_slice(raw: dict) -> bool:
         return True
     if not CELL_ORGANISM.search(organism):
         return False
-    units = _text(raw, "units").strip().lower()
-    if RIBOSOME.search(quantity) and units in RIBOSOME_UNITS:
+    units = _text(raw, "units").strip()
+    if RIBOSOME_COUNT.search(quantity) and units.lower() in RIBOSOME_UNITS:
         return True
-    return bool(
-        EXTENT.search(quantity)
-        and CELL.search(quantity)
-        and not NOT_THE_CELL.search(quantity)
-        and units in EXTENT_UNITS
-    )
+    return bool(CELL_SIZE.search(quantity) and units in EXTENT_UNITS)
 
 
 def refusal(raw: dict) -> Refusal | None:

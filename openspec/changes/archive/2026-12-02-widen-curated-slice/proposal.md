@@ -8,8 +8,8 @@ the store holds no entry for any of them: the curated slice is yeast and the cyt
 
 - The curated slice also holds *E. coli* and mouse entries giving a ribosome count per cell or a
   cell's size. Every quality rule still applies.
-- Two entries that pass every rule are left out by id, with the reason: read in full, neither is a
-  measurement of what it names.
+- Seven entries that pass every rule are left out by id, with the reason: read in full, none is
+  shown to be a measurement of what it names.
 
 ## Capabilities
 
@@ -20,5 +20,5 @@ the store holds no entry for any of them: the curated slice is yeast and the cyt
 ## Impact
 
 - `src/numera_validator/curated.py`; ADR-2150.
-- The demo store's curated tier is reloaded: 443 entries, from 423. No harvested value and no
+- The demo store's curated tier is reloaded: 438 entries, from 423. No harvested value and no
   review decision changes.
