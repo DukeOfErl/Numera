@@ -128,6 +128,9 @@ any release; `1.0.0` when it stabilizes.
   yeast and 39 budding yeast values were missed and read as not covered. "Homo sapiens",
   "Mus musculus", "Gallus gallus" and "Rattus norvegicus" likewise reach "human", "mouse",
   "chicken" and "rat". The first page's ring question names the actin ring, as the store does.
+- **The evaluation's outlier check no longer compares a length with a concentration.** It dropped
+  the unit's case, so `mm` and `mM` were one unit: 47 of 5,155 groups held both. No question of the
+  current set was affected.
 - **A harvested value's label no longer depends on the clock.** When a paper had been extracted
   more than once, the runs were ordered by the time each was loaded, so a system clock stepping
   back between two loads swapped them, and every label of the earlier run gained a `.2`. That was
