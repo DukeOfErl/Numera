@@ -87,8 +87,8 @@ mechanically against the paper's text, and a value whose quote cannot be found i
 Harvesting comes before the question because searching per question did not work: a paper that
 mentions a property and an organism rarely measures them, and a first version that searched found
 the right paper 4 times in 32. For the first prototype, this includes about 450 values from 48
-papers, across cell biology, physiology, biophysics, chemistry and physics, beside 420 curated
-BioNumbers entries on yeast and the cytoskeleton.
+papers, across cell biology, physiology, biophysics, chemistry and physics, beside about 440 curated
+BioNumbers entries, mostly on yeast and the cytoskeleton.
 
 **Trust is earned afterwards, through review.** The review screen is built so that clicking
 "approve" is not enough. The reviewer first sees two passages from the paper, with nothing
