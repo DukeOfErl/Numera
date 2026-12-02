@@ -115,6 +115,17 @@ def _abbreviated_binomials(organism: str) -> set[str]:
     return out
 
 
+#: The laboratory species a paper names by the common name alone, which the binomial does not
+#: reach. A list, and short: a common name stored by itself usually covers several species ("yeast",
+#: "sea urchin"), and one that is unique in this store need not be one at all ("monkey" beside a
+#: single gibbon entry).
+_LABORATORY_SPECIES = {
+    "homo sapiens": "human",
+    "mus musculus": "mouse",
+    "gallus gallus": "chicken",
+    "rattus norvegicus": "rat",
+}
+
 #: A capitalised word and a lower-case one: a binomial, or the start of a common name.
 _PAIR = re.compile(r"[A-Z][a-z]{2,} [a-z]{3,}\b")
 
@@ -169,13 +180,18 @@ class CorpusRepository:
             if named is not None and named[1] in stored:
                 common[named[0]] |= stored[named[1]]
         self._common_names = {k: frozenset(v) for k, v in common.items()}
+        self._laboratory = {
+            binomial: frozenset(stored[name])
+            for binomial, name in _LABORATORY_SPECIES.items()
+            if name in stored
+        }
 
     # -- inspection -------------------------------------------------------
 
     def aliases(self) -> dict[str, frozenset[str]]:
         """The index, readable and correctable. Deliberately not learned."""
-        # A common name is never an abbreviation ("e. coli"), so the two do not collide.
-        return self._aliases | self._common_names
+        # An abbreviation ("e. coli"), a common name and a whole binomial cannot collide.
+        return self._aliases | self._common_names | self._laboratory
 
     def __len__(self) -> int:
         return len(self._entries)
@@ -255,6 +271,10 @@ class CorpusRepository:
         for name, species in self._common_names.items():
             if key in name:
                 stored |= species
+        for binomial, bare in self._laboratory.items():
+            genus, epithet = binomial.split()
+            if key in binomial or _unpunctuated(term) == f"{genus[0]} {epithet}":
+                stored |= bare
         return frozenset(stored)
 
     def resolve_property(self, term: str) -> frozenset[str]:

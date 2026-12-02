@@ -354,6 +354,48 @@ def test_a_common_name_reaches_no_other_organism(stored, term):
     assert stored not in _organisms(*names).resolve_organism(term)
 
 
+LABORATORY = (
+    ("Human Homo sapiens", "human", "Homo sapiens", "H. sapiens"),
+    ("Mouse Mus musculus", "mouse", "Mus musculus", "M. musculus"),
+    ("Chicken Gallus gallus", "chicken", "Gallus gallus", "G. gallus"),
+    ("Rat Rattus norvegicus", "rat", "Rattus norvegicus", "R. norvegicus"),
+)
+
+
+@pytest.mark.parametrize(("long", "common", "binomial", "short"), LABORATORY)
+@pytest.mark.parametrize("stored", [0, 1])
+def test_a_laboratory_species_is_reached_under_its_common_name_alone(
+    long, common, binomial, short, stored
+):
+    """A paper that says "human" means Homo sapiens, and either search term has to say so."""
+    bare = common.capitalize() if stored else common
+    repo = _organisms(long, bare)
+    for term in (binomial, binomial.upper(), short, short.replace(".", "")):
+        assert bare in repo.resolve_organism(term), term
+    assert _organisms(bare).resolve_organism(binomial) == {bare}, "and with nothing else stored"
+
+
+@pytest.mark.parametrize(
+    "term", ["Homo sapiens", "Mus musculus", "Xenopus laevis", "Candida albicans"]
+)
+def test_the_list_reaches_only_its_own_species(term):
+    names = ("yeast", "Yeast Candida albicans", "Mouse Mus musculus", "mouse", "human", "frog")
+    reached = _organisms(*names).resolve_organism(term)
+    assert "yeast" not in reached and "frog" not in reached
+    assert ("human" in reached) == (term == "Homo sapiens")
+    assert ("mouse" in reached) == (term == "Mus musculus")
+
+
+def test_a_strain_of_a_laboratory_species_does_not_reach_the_bare_common_name():
+    names = ("Mouse Mus musculus C57BL", "mouse")
+    assert _organisms(*names).resolve_organism("C57BL") == {names[0]}
+
+
+def test_the_laboratory_species_are_in_the_readable_index():
+    assert _organisms("human").aliases()["homo sapiens"] == {"human"}
+    assert "mus musculus" not in _organisms("human").aliases(), "only what is stored"
+
+
 def test_a_virus_named_after_a_species_is_not_reached_by_its_common_name():
     """Beside the bare species, so it is the rule and not an absence that keeps it out."""
     names = ("Alga Micromonas pusilla", "Micromonas pusilla", "Micromonas pusilla virus MPv")

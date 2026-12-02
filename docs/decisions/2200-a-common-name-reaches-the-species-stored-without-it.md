@@ -27,11 +27,18 @@ Measured: over the store, 7 common names gain 7 species' bare entries, all corre
 corpus file 7 of 2,169 terms change what they find ("alga", "algae", "green", "green algae",
 "diatom", "bacteria" and "b"), each to a species of that group, and no term of the evaluation's question set changes.
 
+**The reverse, for four laboratory species.** "Homo sapiens" did not reach entries stored as
+"human" (31), nor "Mus musculus" "mouse" (15), "Gallus gallus" "chicken" (14) or "Rattus
+norvegicus" "rat" (2). The rule cannot simply be run backwards: a common name stored by itself
+usually covers several species ("yeast" has ten in the store), and one that is unique in this corpus
+need not be one species ("monkey" beside a single gibbon entry). So the four are a short list in
+the code, reached by the binomial or its abbreviation, whether or not the long form is stored.
+
 ## Trade-off accepted
 
-The reverse is not covered: "Homo sapiens" does not reach entries stored as "human", or
-"Mus musculus" those stored as "mouse". A common name maps back to several species ("yeast"), so
-the reverse would add the wrong one's values. It would need a list a person keeps.
+The four are assumed to mean what a paper means by them: "mouse" is *Mus musculus*. A wild or other
+mouse stored as bare "mouse" would be reached by that binomial. Any other species needs its line
+added to the list.
 
 A species stored bare with a suffix ("Tetrahymena pyriformis (GL)") is not reached, the cheap
 direction. Word order inside a property is unchanged: "cytokinetic ring" still does not find

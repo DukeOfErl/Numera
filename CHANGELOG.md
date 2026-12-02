@@ -125,8 +125,9 @@ any release; `1.0.0` when it stabilizes.
 
 - **A search by a species' common name reaches its harvested values** (ADR-2200). "Fission yeast"
   found only the BioNumbers entries, which write the common name before the binomial; 25 fission
-  yeast and 39 budding yeast values were missed and read as not covered. The first page's ring
-  question is replaced by one that the store's values answer.
+  yeast and 39 budding yeast values were missed and read as not covered. "Homo sapiens",
+  "Mus musculus", "Gallus gallus" and "Rattus norvegicus" likewise reach "human", "mouse",
+  "chicken" and "rat". The first page's ring question names the actin ring, as the store does.
 - **A harvested value's label no longer depends on the clock.** When a paper had been extracted
   more than once, the runs were ordered by the time each was loaded, so a system clock stepping
   back between two loads swapped them, and every label of the earlier run gained a `.2`. That was

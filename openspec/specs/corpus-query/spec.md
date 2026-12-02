@@ -144,6 +144,8 @@ discover the corpus's wording.
 A common name written before a binomial in a stored value SHALL also reach the entries stored under
 that binomial alone, so that a species is found whichever way its source wrote it. Something stored
 under a longer name, such as a virus named after the species, SHALL NOT be reached that way.
+For a short, listed set of laboratory species, the binomial SHALL also reach the entries stored
+under the species' common name alone; no other common name is taken to mean one species.
 
 This index is deliberately deterministic and shared rather than learned per user. It is the same
 mapping for everyone, it can be inspected and corrected, and a search that used it can be explained.
@@ -157,6 +159,14 @@ benefit, and make a wrong mapping invisible.
 #### Scenario: A common name is used for a species stored without it
 - **WHEN** a search uses `fission yeast` and entries are stored both as `Fission yeast Schizosaccharomyces pombe` and as `Schizosaccharomyces pombe`
 - **THEN** both are matched
+
+#### Scenario: A laboratory species stored under its common name alone
+- **WHEN** a search uses `Homo sapiens` and entries are stored as `human`
+- **THEN** they are matched
+
+#### Scenario: A common name that covers several species
+- **WHEN** a search uses `Candida albicans` and entries are stored as `yeast`
+- **THEN** they are not matched
 
 #### Scenario: A longer name begins with the species
 - **WHEN** a search uses a common name whose species' binomial also begins the name of a virus stored in the corpus
