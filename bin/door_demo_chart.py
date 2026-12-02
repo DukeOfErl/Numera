@@ -9,7 +9,8 @@ Plotting is not a feature of the app yet: this script exists for one example.
 
 Every entry below is one the recorded run cited, with its value as the corpus
 stores it, so it can be checked against a corpus (`pytest -m corpus`,
-`tests/test_door_demo_chart.py`). Two the run cited are left out because their
+`tests/test_door_demo_chart.py`). The "diameter of MEFs" (114286) is left out because
+the sentence the entry quotes gives the size of their nuclei. Two are left out because their
 ranges are flagged as possibly fused: BV-2 microglia (112783, resting and
 activated cells in one range) and the alpha motor neuron (112496). The red
 blood cell's diameter (102927) is left out in favour of its measured volume
@@ -29,7 +30,6 @@ ENTRIES = (
     ("Blood & immune", 100520, "μm^3", 131.4, 131.4, "T cell"),
     ("Blood & immune", 108900, "μm", 17.0, 17.0, "macrophage"),
     ("Stem & fibroblast", 108884, "μm", 10.0, 10.0, "ES cell"),
-    ("Stem & fibroblast", 114286, "μm", 10.0, 20.0, "MEF"),
     ("Stem & fibroblast", 108905, "μm", 18.0, 18.0, "NIH/3T3"),
     ("Stem & fibroblast", 108979, "pL", 2.04, 2.04, "NIH/3T3"),
     ("Neuron soma", 111420, "μm", 18.0, 25.0, "cochlear-nucleus neurons"),

@@ -118,6 +118,8 @@ any release; `1.0.0` when it stabilizes.
 
 ### Fixed
 
+- **The door's mouse chart no longer shows a MEF bar.** BioNumbers files the entry (114286) as the
+  diameter of the cells; the sentence it quotes gives the size of their nuclei.
 - **A harvested value's label no longer depends on the clock.** When a paper had been extracted
   more than once, the runs were ordered by the time each was loaded, so a system clock stepping
   back between two loads swapped them, and every label of the earlier run gained a `.2`. That was
