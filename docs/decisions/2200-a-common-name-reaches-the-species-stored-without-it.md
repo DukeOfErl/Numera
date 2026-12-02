@@ -24,8 +24,8 @@ case: a prefix match put "Micromonas pusilla virus MPv" under "alga" in the full
 is built at load and listed by `aliases()`, as ADR-0130 requires.
 
 Measured: over the store, 7 common names gain 7 species' bare entries, all correct. Over the full
-corpus file only 6 of 2,169 words change what they find ("alga", "algae", "green", "diatom",
-"bacteria" and "b"), each to a species of that group, and no term of the evaluation's question set changes.
+corpus file 7 of 2,169 terms change what they find ("alga", "algae", "green", "green algae",
+"diatom", "bacteria" and "b"), each to a species of that group, and no term of the evaluation's question set changes.
 
 ## Trade-off accepted
 
